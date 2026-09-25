@@ -35,8 +35,9 @@ const LAYOUTS = {
     sparse: [66, 10, 100, 34],
   },
   phone: {
-    w: 412, h: 915, mqTop: 46, band: 40, cols: 7, rows: 10, seed: 5,
-    avoid: [[0, 0, 100, 9], [22, 14, 78, 100], [0, 74, 100, 100]],
+    w: 412, h: 915, mqTop: 46, band: 40, cols: 5, rows: 9, seed: 5,
+    avoid: [[0, 0, 100, 10], [16, 10, 84, 100], [0, 74, 100, 100]],
+    sparse: [0, 10, 100, 26],
   },
 } satisfies Record<string, Layout>;
 

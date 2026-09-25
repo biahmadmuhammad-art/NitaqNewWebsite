@@ -242,19 +242,61 @@ export function HeroStage({ characters, label, lang }: Props) {
         });
 
         if (!reduced) {
-          const pointer = { x: 0, y: 0 };
-          const apply = () =>
-            portraits.forEach((p, i) => {
-              if (!p) return;
-              p.pointer = [pointer.x, pointer.y];
-              dirty[i] = true;
+          // Follow the pointer the way mina-massoud.com does:
+          // - depth parallax on every portrait, from the pointer's position relative to it
+          //   (clamped to its box), eased at 18% per frame;
+          // - a slight 3D turn of the hovered figure only (≤ 3° / 2°), eased at 6% per frame.
+          const frames = cards.map((c) => c.querySelector<HTMLElement>(`.${styles.frame}`)!);
+          const target = cards.map(() => ({ x: 0, y: 0, rx: 0, ry: 0 }));
+          const cur = cards.map(() => ({ x: 0, y: 0, rx: 0, ry: 0 }));
+          let hovered = -1;
+          const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+          const aim = (e: PointerEvent) => {
+            cards.forEach((card, i) => {
+              const r = card.getBoundingClientRect();
+              const x = clamp01((e.clientX - r.left) / r.width) - 0.5;
+              const y = 0.5 - clamp01((e.clientY - r.top) / r.height);
+              target[i].x = x;
+              target[i].y = y;
+              target[i].ry = i === hovered ? x * 2 * 3 : 0;
+              target[i].rx = i === hovered ? y * 2 * 2 : 0;
             });
-          const toX = gsap.quickTo(pointer, "x", { duration: 0.9, ease: "power3", onUpdate: apply });
-          const toY = gsap.quickTo(pointer, "y", { duration: 0.9, ease: "power3", onUpdate: apply });
-          on(section, "pointermove", (e) => {
-            const r = section.getBoundingClientRect();
-            toX(((e.clientX - r.left) / r.width) * 2 - 1);
-            toY(-(((e.clientY - r.top) / r.height) * 2 - 1));
+          };
+          on(section, "pointermove", aim);
+          cards.forEach((card, i) => {
+            on(card, "pointerenter", (e) => {
+              hovered = i;
+              aim(e);
+            });
+            on(card, "pointerleave", (e) => {
+              if (hovered === i) hovered = -1;
+              aim(e);
+            });
+          });
+          const follow = () => {
+            cur.forEach((c, i) => {
+              const t = target[i];
+              const dx = t.x - c.x, dy = t.y - c.y, drx = t.rx - c.rx, dry = t.ry - c.ry;
+              if (Math.abs(dx) + Math.abs(dy) > 0.0005) {
+                c.x += dx * 0.18;
+                c.y += dy * 0.18;
+                const p = portraits[i];
+                if (p) {
+                  p.pointer = [c.x, c.y];
+                  dirty[i] = true;
+                }
+              }
+              if (Math.abs(drx) + Math.abs(dry) > 0.005) {
+                c.rx += drx * 0.06;
+                c.ry += dry * 0.06;
+                frames[i].style.transform = `perspective(900px) translateY(${(-c.rx * 0.8).toFixed(2)}px) rotateX(${c.rx.toFixed(3)}deg) rotateY(${c.ry.toFixed(3)}deg)`;
+              }
+            });
+          };
+          gsap.ticker.add(follow);
+          cleanups.push(() => {
+            gsap.ticker.remove(follow);
+            frames.forEach((f) => (f.style.transform = ""));
           });
         }
         return () => cleanups.forEach((c) => c());
@@ -295,32 +337,6 @@ export function HeroStage({ characters, label, lang }: Props) {
         });
       });
       pending = gsap.delayedCall(AUTO_FIRST_DELAY, next);
-
-      // Magic motion blur while the phone slider moves: horizontal blur + glow, both scaled by
-      // scroll speed, fading out as it settles.
-      const blurNode = stage.querySelector("feGaussianBlur")!;
-      if (!reduced) {
-        const fx = { amount: 0 };
-        const paint = () => {
-          blurNode.setAttribute("stdDeviation", `${(fx.amount * 14).toFixed(2)} 0`);
-          track.style.setProperty("--slide-glow", `${(fx.amount * 22).toFixed(1)}px`);
-          track.style.setProperty("--slide-skew", `${(fx.amount * -2.5).toFixed(2)}deg`);
-          track.dataset.moving = fx.amount > 0.01 ? "true" : "false";
-        };
-        let lastX = track.scrollLeft;
-        let lastT = performance.now();
-        let settle: gsap.core.Tween | null = null;
-        on(track, "scroll", () => {
-          const now = performance.now();
-          const v = Math.abs(track.scrollLeft - lastX) / Math.max(now - lastT, 1); // px per ms
-          lastX = track.scrollLeft;
-          lastT = now;
-          settle?.kill();
-          fx.amount = Math.min(1, Math.max(fx.amount * 0.6, v / 2.2));
-          paint();
-          settle = gsap.to(fx, { amount: 0, duration: 0.45, ease: "power2.out", delay: 0.06, onUpdate: paint });
-        });
-      }
 
       // Touching the slider hands control to the visitor for a few seconds; a tap flips a figure.
       const hold = () => (holdUntil = performance.now() + 6000);
@@ -409,12 +425,6 @@ export function HeroStage({ characters, label, lang }: Props) {
           );
         })}
       </div>
-      {/* Horizontal-only blur, driven by slide speed (see the auto branch). */}
-      <svg className={styles.fxDefs} width="0" height="0" aria-hidden="true">
-        <filter id="nitaq-slide-blur" x="-20%" y="0" width="140%" height="100%">
-          <feGaussianBlur stdDeviation="0 0" />
-        </filter>
-      </svg>
     </div>
   );
 }

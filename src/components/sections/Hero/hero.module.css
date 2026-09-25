@@ -22,7 +22,9 @@
   align-items: center;
   justify-content: space-between;
   padding: var(--gutter);
+  pointer-events: none; /* the bar spans the figures' heads; only its controls take the pointer */
 }
+.topBar > * { pointer-events: auto; }
 
 /* ---- background ornaments: runes and gems glowing in and out ------------------------ */
 .ornaments {
@@ -115,12 +117,6 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-}
-/* Magic motion blur while the phone slider moves (values driven from JS by slide speed). */
-.fxDefs { position: absolute; }
-.track[data-moving="true"] {
-  filter: url(#nitaq-slide-blur) drop-shadow(0 0 var(--slide-glow, 0px) rgb(165 148 255 / 0.55));
-  transform: skewX(var(--slide-skew, 0deg));
 }
 .track[data-gliding="true"] { scroll-snap-type: none; }
 .track:focus-visible {
@@ -291,15 +287,13 @@
   position: relative;
   display: block;
 }
-/* Physical left/top: the sparkles are placed from getBoundingClientRect (screen space). */
-.spark {
+/* Wizard-powder canvas: larger than the title so the smoke can rise above it and drift wide. */
+.smoke {
   position: absolute;
-  left: 0;
-  top: 0;
-  visibility: hidden;
-  font-size: clamp(0.9rem, 1.6vw, 1.5rem);
-  line-height: 1;
-  text-shadow: 0 0 10px currentColor;
+  inset-block-start: -130%;
+  inset-inline-start: -10%;
+  inline-size: 120%;
+  block-size: 260%;
   pointer-events: none;
 }
 .roles {

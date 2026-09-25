@@ -1,33 +1,32 @@
 "use client";
 
 import { useRef } from "react";
-import { gsap, prefersReducedMotion, SplitText, useGSAP } from "@/lib/gsap";
+import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import { HERO_PAUSE_EVENT } from "./HeroPauseButton";
+import { FluidSmoke } from "./fluidSmoke";
+import { SmokeText, SWAP_DURATION } from "./smokeText";
 import styles from "./hero.module.css";
 
 type Props = { id: string; lead: string; struck: string; roles: string[]; headline: string; lang: "en" | "ar" };
 
-// Mirrors --color-lime / --color-violet-glow / --color-paper (GSAP tweens need literal values).
-const LIME = "#d4e160";
-const VIOLET = "#a594ff";
-const PAPER = "#ffffff";
-const SPARKS = 12;
+const HOLD = 2.4; // seconds each title stays
 
-// "We are ~~wizards~~", then the real job titles take turns: letters rise in one by one, a
-// violet-then-lime spell light runs across the word as it lands and throws off sparkles, and it
-// leaves upward for the next. Screen readers and crawlers get `headline` instead.
+// "We are ~~wizards~~", then the real job titles take turns: each outgoing title goes up in
+// violet-and-lime smoke — a real GPU fluid simulation (fluidSmoke.ts) — and the next one emerges
+// through it. Devices that can't run the simulation get the canvas powder version (smokeText.ts).
+// Screen readers and crawlers get `headline` instead.
 export function HeroHeadline({ id, lead, struck, roles, headline, lang }: Props) {
   const ref = useRef<HTMLHeadingElement>(null);
 
   useGSAP(
-    (_ctx, contextSafe) => {
+    () => {
       const h1 = ref.current!;
-      const sparks = gsap.utils.toArray<HTMLElement>("[data-spark]", h1);
-      const wrap = h1.querySelector<HTMLElement>("[data-roles-wrap]")!;
       const line = h1.querySelector<HTMLElement>("[data-strike]")!;
+      const canvas = h1.querySelector<HTMLCanvasElement>("[data-smoke]")!;
       const words = gsap.utils.toArray<HTMLElement>("[data-role]", h1);
       const reduced = prefersReducedMotion();
-      const HOLD = 2.1;
+      const section = h1.closest("section")!;
+      const cleanups: (() => void)[] = [];
 
       gsap.set(words, { autoAlpha: 0 });
       gsap.set(words[0], { autoAlpha: 1 });
@@ -42,7 +41,7 @@ export function HeroHeadline({ id, lead, struck, roles, headline, lang }: Props)
       };
 
       if (reduced) {
-        // No travel, no split: a slow crossfade between whole words.
+        // No smoke, no travel: a slow crossfade between whole words.
         words.forEach((word, i) => {
           const nextWord = words[(i + 1) % words.length];
           const at = i * (HOLD + 0.8);
@@ -50,80 +49,74 @@ export function HeroHeadline({ id, lead, struck, roles, headline, lang }: Props)
         });
         gsap.delayedCall(2, start);
       } else {
-        // Arabic letters join, so Arabic splits by word; English by letter.
-        const parts = words.map((w) => {
-          const split = SplitText.create(w, { type: lang === "ar" ? "words" : "chars" });
-          return lang === "ar" ? split.words : split.chars;
-        });
-        // Sparkles scattered over the word's width, drifting up and spinning out.
-        const burst = contextSafe!((i: number) => {
-          const box = wrap.getBoundingClientRect();
-          const word = words[i].getBoundingClientRect();
-          sparks.forEach((s, k) => {
-            const x = word.left - box.left + Math.random() * word.width;
-            const y = word.top - box.top + word.height * (0.2 + Math.random() * 0.6);
-            gsap.fromTo(
-              s,
-              { x, y, scale: 0, rotation: 0, autoAlpha: 1, color: k % 2 ? LIME : VIOLET },
-              {
-                y: y - 30 - Math.random() * 50,
-                x: x + (Math.random() - 0.5) * 40,
-                rotation: 90 + Math.random() * 90,
-                keyframes: { scale: [0, 1.3, 0], ease: "none" },
-                duration: 0.8 + Math.random() * 0.5,
-                delay: Math.random() * 0.35,
-                ease: "power2.out",
-                overwrite: true,
-              },
-            );
-          });
-        });
-        const enter = (i: number) =>
-          gsap
-            .timeline()
-            .set(words[i], { autoAlpha: 1 })
-            .fromTo(parts[i], { yPercent: 110 }, { yPercent: 0, duration: 0.8, ease: "expo.out", stagger: 0.035 })
-            .to(
-              parts[i],
-              {
-                keyframes: [
-                  { color: VIOLET, textShadow: `0 0 32px ${VIOLET}`, duration: 0.16 },
-                  { color: LIME, textShadow: `0 0 28px ${LIME}`, duration: 0.18 },
-                  { color: PAPER, textShadow: "0 0 0px rgba(212,225,96,0)", duration: 0.5 },
-                ],
-                stagger: 0.04,
-                ease: "power1.out",
-              },
-              0.3,
-            )
-            .add(() => burst(i), 0.4);
-        const leave = (i: number) =>
-          gsap
-            .timeline()
-            .to(parts[i], { yPercent: -110, duration: 0.5, ease: "power3.in", stagger: 0.02 })
-            .set(words[i], { autoAlpha: 0 });
+        const phone = window.matchMedia("(max-width: 767px)").matches;
+        const rtl = lang === "ar";
+        // Dev-only: ?heroSmoke=fluid forces the simulation even on software WebGL (headless review).
+        const forceFluid = process.env.NODE_ENV !== "production" && new URLSearchParams(location.search).get("heroSmoke") === "fluid";
 
-        // Intro: strike "wizards", then the first title spells in.
+        let fluid: FluidSmoke | null = null;
+        let powder: SmokeText | null = null;
+        try {
+          fluid = new FluidSmoke(canvas, phone ? 192 : 320, forceFluid);
+        } catch {
+          // A canvas that already took a WebGL context can't give a 2D one: use a fresh copy.
+          const fresh = canvas.cloneNode() as HTMLCanvasElement;
+          canvas.replaceWith(fresh);
+          powder = new SmokeText(fresh, phone ? 1100 : 2600);
+        }
+        const tick = (_t: number, deltaMs: number) => {
+          const dt = deltaMs / 1000;
+          if (fluid?.busy) fluid.step(dt);
+          if (powder?.busy) powder.step(dt);
+        };
+        gsap.ticker.add(tick);
+        cleanups.push(() => gsap.ticker.remove(tick));
+
+        const swap = (i: number) => {
+          const from = words[i];
+          const to = words[(i + 1) % words.length];
+          if (fluid) {
+            // The word goes up in smoke; the next one forms out of it, then the real text takes over.
+            fluid.swap(
+              from,
+              to,
+              rtl,
+              () => gsap.to(from, { autoAlpha: 0, duration: 0.18 }),
+              () => gsap.fromTo(to, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.45, ease: "power1.inOut" }),
+            );
+          } else {
+            powder!.swap(
+              from,
+              to,
+              rtl,
+              () => gsap.set(from, { autoAlpha: 0 }),
+              () => gsap.fromTo(to, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, ease: "power1.out" }),
+            );
+          }
+        };
+        const period = HOLD + (fluid ? fluid.duration : SWAP_DURATION);
+        words.forEach((_, i) => cycle.call(swap, [i], i * period + HOLD));
+        cycle.to({}, { duration: 0 }, words.length * period); // loop length
+
+        // Intro: strike "wizards"; the powder needs the web font in place before it samples.
         gsap
           .timeline({ delay: 0.3 })
           .fromTo(line, { scaleX: 0 }, { scaleX: 1, duration: 0.7, ease: "expo.inOut" })
-          .add(enter(0), "-=0.15")
-          .add(start, "+=0.2");
-
-        words.forEach((_, i) => {
-          const at = i * (HOLD + 0.9);
-          cycle.add(leave(i), at + HOLD).add(enter((i + 1) % words.length), at + HOLD + 0.35);
-        });
+          .add(() => {
+            document.fonts.ready.then(start);
+          }, "+=0.1");
       }
 
-      const section = h1.closest("section")!;
       const onPause = (e: Event) => {
         paused = (e as CustomEvent<{ paused: boolean }>).detail.paused;
         if (paused) cycle.pause();
         else if (started) cycle.resume();
       };
       section.addEventListener(HERO_PAUSE_EVENT, onPause);
-      return () => section.removeEventListener(HERO_PAUSE_EVENT, onPause);
+      return () => {
+        section.removeEventListener(HERO_PAUSE_EVENT, onPause);
+        cleanups.forEach((c) => c());
+      };
     },
     { scope: ref },
   );
@@ -138,7 +131,7 @@ export function HeroHeadline({ id, lead, struck, roles, headline, lang }: Props)
           <span className={styles.strikeLine} data-strike />
         </span>
       </span>
-      <span className={styles.rolesWrap} data-roles-wrap aria-hidden="true">
+      <span className={styles.rolesWrap} aria-hidden="true">
         <span className={styles.roles}>
           {roles.map((r) => (
             <span key={r} className={styles.role} data-role>
@@ -146,11 +139,7 @@ export function HeroHeadline({ id, lead, struck, roles, headline, lang }: Props)
             </span>
           ))}
         </span>
-        {Array.from({ length: SPARKS }, (_, k) => (
-          <span key={k} className={styles.spark} data-spark>
-            ✦
-          </span>
-        ))}
+        <canvas className={styles.smoke} data-smoke />
       </span>
     </h1>
   );

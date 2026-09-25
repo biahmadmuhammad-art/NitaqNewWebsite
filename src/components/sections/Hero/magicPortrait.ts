@@ -5,7 +5,10 @@
 // - progress 0→1 grows a noisy "liquid" front from `origin`; nearer pixels (brighter depth) are
 //   reached first, so the magic starts at the hands, staff and face and flows back.
 // - a lime rim + sparks ride the front; the rim fades once the whole figure has turned.
-// - `pointer` shifts each pixel by its depth for a small 2.5D parallax.
+// - `pointer` = pointer position relative to the portrait's centre (−0.5…0.5, y up). The figure
+//   follows it, nearer parts more (mina-massoud.com's model). The pivot sits just above the
+//   background rather than at 0.5: in these depth maps the hands and props are the nearest thing
+//   and a hooded face lands around 0.4, which a 0.5 pivot would send the wrong way.
 
 const VERT = `
 attribute vec2 aPos;
@@ -54,7 +57,7 @@ void main() {
   float mask = smoothstep(0.0, 0.035, edge);
 
   float depth = mix(dB, dW, mask);
-  vec2 uv = vUv + uPointer * (depth - 0.3) * vec2(0.012, 0.008);
+  vec2 uv = vUv - uPointer * (depth - 0.2) * 0.06;
   vec4 b = texture2D(uBase, uv);
   vec4 w = texture2D(uWizard, uv);
   vec4 col = mix(b, w, mask); // premultiplied

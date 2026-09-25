@@ -6,6 +6,8 @@ import { getDictionary } from "@/i18n/dictionaries";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import { Hero } from "@/components/sections/Hero/Hero";
 import heroStyles from "@/components/sections/Hero/hero.module.css";
+import { Logos } from "@/components/sections/Logos/Logos";
+import { Services } from "@/components/sections/Services/Services";
 import { homeContent } from "@/content/home";
 import { pageMetadata } from "@/lib/seo";
 
@@ -35,6 +37,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   return (
     <main id="main">
       <Hero lang={lang} topBar={topBar} {...content.hero} />
+      <Logos {...content.logos} />
+      <Services lang={lang} {...content.services} />
     </main>
   );
 }

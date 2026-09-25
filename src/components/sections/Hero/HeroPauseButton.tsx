@@ -5,8 +5,9 @@ import styles from "./hero.module.css";
 
 export const HERO_PAUSE_EVENT = "nitaq:hero-pause";
 
-// The hero moves on its own (rotating titles, auto-transforming characters), so it needs a way to
-// stop it (WCAG 2.2.2). The headline and the stage both listen for this event on the section.
+// The page moves on its own (rotating titles, auto-transforming characters, the logo strip), so it
+// needs a way to stop (WCAG 2.2.2). One button for all of it: the hero parts listen for the event
+// on the section; CSS-driven motion elsewhere reads html[data-motion].
 export function HeroPauseButton({ pauseLabel, playLabel }: { pauseLabel: string; playLabel: string }) {
   const [paused, setPaused] = useState(false);
 
@@ -20,6 +21,8 @@ export function HeroPauseButton({ pauseLabel, playLabel }: { pauseLabel: string;
         const next = !paused;
         setPaused(next);
         e.currentTarget.closest("section")?.dispatchEvent(new CustomEvent(HERO_PAUSE_EVENT, { detail: { paused: next } }));
+        if (next) document.documentElement.dataset.motion = "paused";
+        else delete document.documentElement.dataset.motion;
       }}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14">

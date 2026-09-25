@@ -1,0 +1,101 @@
+/* Client logos — an endless strip under the hero. */
+
+.logos {
+  --logo-gap: clamp(2.5rem, 6vw, 5.5rem);
+  --logo-speed: 45s;
+  position: relative;
+  padding-block: clamp(2.5rem, 6vw, 4.5rem);
+  border-block: 1px solid color-mix(in oklab, var(--color-paper) 10%, transparent);
+  background: var(--color-ink);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-inline: var(--gutter);
+  margin-block-end: clamp(1.5rem, 3vw, 2.25rem);
+}
+.title {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  color: color-mix(in oklab, var(--color-paper) 60%, transparent);
+}
+:global(html[lang="ar"]) .title { font-size: 0.95rem; }
+
+/* Edges fade out so logos slide in and out of nothing. */
+.viewport {
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+}
+.track {
+  display: flex;
+  inline-size: max-content;
+  animation: logos-ltr var(--logo-speed) linear infinite;
+}
+:global([dir="rtl"]) .track { animation-name: logos-rtl; }
+.logos:hover .track,
+.logos:focus-within .track,
+:global(html[data-motion="paused"]) .track { animation-play-state: paused; }
+@keyframes logos-ltr {
+  to { transform: translateX(-50%); }
+}
+@keyframes logos-rtl {
+  to { transform: translateX(50%); }
+}
+
+.list {
+  display: flex;
+  align-items: center;
+  gap: var(--logo-gap);
+  margin: 0;
+  padding: 0;
+  padding-inline-end: var(--logo-gap);
+  list-style: none;
+}
+.item {
+  flex: none;
+  color: color-mix(in oklab, var(--color-paper) 55%, transparent);
+  transition: color var(--dur-fast) var(--ease-out-expo);
+}
+.item:hover { color: var(--color-paper); }
+
+.img {
+  display: block;
+  block-size: clamp(28px, 3vw, 40px);
+  inline-size: auto;
+  opacity: 0.6;
+  filter: grayscale(1) brightness(1.6);
+  transition: opacity var(--dur-fast) var(--ease-out-expo), filter var(--dur-fast) var(--ease-out-expo);
+}
+.item:hover .img { opacity: 1; filter: none; }
+
+.placeholder {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  font-size: clamp(1.1rem, 1.6vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.shape {
+  inline-size: 1.15em;
+  block-size: 1.15em;
+  fill: currentColor;
+  stroke: currentColor;
+  transition: fill var(--dur-fast) var(--ease-out-expo), stroke var(--dur-fast) var(--ease-out-expo);
+}
+.item:hover .shape { fill: var(--color-lime); stroke: var(--color-lime); }
+
+/* Reduced motion: no sliding; the logos wrap into a centred grid and the copy is dropped. */
+@media (prefers-reduced-motion: reduce) {
+  .viewport { mask-image: none; }
+  .track { inline-size: auto; animation: none; justify-content: center; padding-inline: var(--gutter); }
+  .list { flex-wrap: wrap; justify-content: center; row-gap: 1.5rem; padding-inline-end: 0; }
+  .list[aria-hidden="true"] { display: none; }
+}

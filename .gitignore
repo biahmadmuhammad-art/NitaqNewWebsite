@@ -39,3 +39,14 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# playwright
+/test-results/
+/playwright-report/
+/.shots/
+/.playwright-cli/
+
+# raw AI renders dropped in the root; the named copies live in design/hero/source
+/*_2K_*.jpg
+# Office lock files (a sheet open in Excel)
+~$*

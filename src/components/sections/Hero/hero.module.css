@@ -1,0 +1,403 @@
+/* Hero — layers, back to front: ornaments · marquees · characters · scrim · headline · controls. */
+
+.hero {
+  /* Figures are taller than the viewport; their faded feet sit below the fold. */
+  --card-h: max(100svh, 640px);
+  --card-sink: calc(var(--card-h) * -0.1);
+  --mq-top: 46%;
+  --band: clamp(40px, 3.4vw, 54px);
+  position: relative;
+  min-block-size: max(100svh, 640px);
+  overflow: clip;
+  isolation: isolate;
+  background: var(--color-ink);
+}
+
+.topBar {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--gutter);
+}
+
+/* ---- background ornaments: runes and gems glowing in and out ------------------------ */
+.ornaments {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.ornDefs { position: absolute; }
+.ornSet { position: absolute; inset: 0; }
+.ornSetTablet,
+.ornSetPhone { display: none; }
+.orn {
+  position: absolute;
+  inset-inline-start: var(--x);
+  inset-block-start: var(--y);
+  inline-size: var(--s);
+  block-size: var(--s);
+  overflow: visible;
+  rotate: var(--r);
+  opacity: 0.12;
+  filter: drop-shadow(0 0 4px var(--color-lime));
+  will-change: opacity, transform;
+  animation: orn-glow var(--d) ease-in-out var(--delay) infinite;
+}
+.ornGem { animation-name: gem-twinkle; }
+.ornLine {
+  fill: none;
+  stroke: var(--color-lime);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ornFaint { fill: none; stroke: var(--color-lime); stroke-width: 0.8; opacity: 0.5; }
+.ornAnchor { fill: var(--color-ink); stroke: var(--color-lime); stroke-width: 1; }
+.ornCode { fill: var(--color-lime); font: 600 13px ui-monospace, "Cascadia Mono", monospace; }
+.gemHalo { fill: url(#nitaq-halo); }
+.gemBody { fill: url(#nitaq-gem); fill-opacity: 0.85; stroke: var(--color-lime); stroke-width: 0.8; stroke-linejoin: round; }
+.gemFacet { fill: none; stroke: rgb(255 255 255 / 0.35); stroke-width: 0.7; }
+.gemGlint { stroke: var(--color-paper); stroke-width: 1.6; stroke-linecap: round; }
+@keyframes orn-glow {
+  0%, 100% { opacity: 0.12; }
+  50% { opacity: 0.9; }
+}
+@keyframes gem-twinkle {
+  0%, 100% { opacity: 0.25; transform: translateY(0) scale(0.92); }
+  50% { opacity: 1; transform: translateY(-6px) scale(1); }
+}
+
+/* ---- fabric marquees crossing in an X at the centre ---------------------------------- */
+.marquees {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.mq {
+  position: absolute;
+  /* Physical left/translate on purpose: centring is the same in both directions. */
+  left: 50%;
+  inset-block-start: var(--mq-top);
+  inline-size: 150vw;
+  overflow: visible;
+  transform: translate(-50%, -50%) rotate(var(--mq-angle));
+}
+.mqA { --mq-angle: -7deg; }
+.mqB { --mq-angle: 7deg; }
+.mqBand { fill: none; stroke-width: var(--band); }
+.mqA .mqBand { stroke: var(--color-lime); }
+.mqB .mqBand { stroke: var(--color-purple); }
+.mqText {
+  font-size: clamp(0.8rem, 1.2vw, 1.1rem);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.mqA .mqText { fill: var(--color-ink); }
+.mqB .mqText { fill: var(--color-paper); }
+
+/* ---- characters -------------------------------------------------------------------- */
+.stage {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: var(--card-sink);
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+}
+.track {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+/* Magic motion blur while the phone slider moves (values driven from JS by slide speed). */
+.fxDefs { position: absolute; }
+.track[data-moving="true"] {
+  filter: url(#nitaq-slide-blur) drop-shadow(0 0 var(--slide-glow, 0px) rgb(165 148 255 / 0.55));
+  transform: skewX(var(--slide-skew, 0deg));
+}
+.track[data-gliding="true"] { scroll-snap-type: none; }
+.track:focus-visible {
+  outline: 2px solid var(--color-lime);
+  outline-offset: -4px;
+  border-radius: 1rem;
+}
+.card {
+  position: relative;
+  flex: none;
+  margin: 0;
+  inline-size: min(33vw, calc(var(--card-h) * 0.558 * 0.95));
+  transition: filter var(--dur-slow) var(--ease-out-expo);
+}
+/* The track is always LTR, so these physical-looking insets are intentional. */
+.card:nth-child(1) { margin-inline-end: -4vw; }
+.card:nth-child(2) { z-index: 2; inline-size: min(35vw, calc(var(--card-h) * 0.558)); }
+.card:nth-child(3) { margin-inline-start: -4vw; }
+
+/* Darken rather than fade: faded figures would let the marquees show through their bodies. */
+.stage[data-active] .card:not([data-on="true"]) {
+  filter: brightness(0.35) saturate(0.4);
+}
+.stage[data-mode="auto"] .card { cursor: pointer; }
+
+.frame {
+  position: relative;
+  aspect-ratio: 1536 / 2752;
+}
+.imgHuman,
+.imgWizard,
+.canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+/* Without WebGL (or with reduced motion) the two looks crossfade on data-look.
+   Before JS runs, CSS guesses the resting look: desktop with a mouse shows the developer as the
+   wizard; everything else starts human (same rule as AUTO_QUERY in HeroStage). */
+.imgHuman,
+.imgWizard { transition: opacity var(--dur-slow) var(--ease-out-expo); }
+.imgWizard { opacity: 0; }
+.card[data-look="wizard"] .imgWizard { opacity: 1; }
+.card[data-look="wizard"] .imgHuman { opacity: 0; }
+.labelWizardFirst { display: none; }
+@media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
+  .stage:not([data-mode]) .card[data-wizard-first] .imgWizard { opacity: 1; }
+  .stage:not([data-mode]) .card[data-wizard-first] .imgHuman { opacity: 0; }
+  .stage:not([data-mode]) .card[data-wizard-first] [data-label] { display: none; }
+  .stage:not([data-mode]) .card[data-wizard-first] .labelWizardFirst { display: inline; }
+}
+.canvas { opacity: 0; }
+.card[data-gl="on"] .canvas { opacity: 1; }
+.card[data-gl="on"] .imgHuman,
+.card[data-gl="on"] .imgWizard { opacity: 0; }
+
+/* Dark pill (the label is lime and can land on the lime marquee); centred by auto margins,
+   which works in both directions. */
+.label {
+  position: absolute;
+  inset-block-start: 1.5%;
+  inset-inline: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  inline-size: fit-content;
+  margin-inline: auto;
+  padding-block: 0.45em;
+  padding-inline: 0.9em;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-ink) 78%, transparent);
+  backdrop-filter: blur(6px);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--color-lime);
+  white-space: nowrap;
+}
+.label::before {
+  content: "";
+  inline-size: 0.45em;
+  block-size: 0.45em;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Hint: vertical, just above the pause button; desktop (hover mode) only.
+   The stage writes data-hero-mode on the section. */
+.hint {
+  position: absolute;
+  z-index: 5;
+  display: none;
+  margin: 0;
+  pointer-events: none;
+}
+.hintHover {
+  writing-mode: vertical-rl;
+  font-size: 0.7rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--color-paper) 60%, transparent);
+}
+.hero[data-hero-mode="hover"] .hint {
+  display: block;
+  inset-inline-end: var(--gutter);
+  inset-block-end: calc(clamp(1.5rem, 6vh, 4rem) + 2.75rem + 1.25rem);
+}
+
+
+/* ---- headline ---------------------------------------------------------------------- */
+.scrim {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 3;
+  block-size: 50%;
+  background: linear-gradient(to top, var(--color-ink) 12%, transparent);
+  pointer-events: none;
+}
+.copy {
+  position: absolute;
+  inset-block-end: clamp(1.5rem, 6vh, 4rem);
+  inset-inline-start: var(--gutter);
+  z-index: 4;
+  max-inline-size: calc(100% - 2 * var(--gutter));
+  pointer-events: none;
+}
+.headline {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  margin: 0;
+  line-height: 1;
+}
+/* "We are ~~wizards~~": bigger, bolder and full white so it reads over the figures; the lime
+   strike glows, and a soft dark halo separates the letters from busy image areas. */
+.lead {
+  align-self: flex-start;
+  font-size: clamp(1rem, 1.7vw, 1.6rem);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  color: var(--color-paper);
+  text-shadow: 0 2px 18px var(--color-ink), 0 0 2px var(--color-ink);
+}
+:global(html[lang="ar"]) .lead { font-size: clamp(1.25rem, 2.2vw, 2rem); }
+.struck {
+  position: relative;
+  display: inline-block;
+  color: color-mix(in oklab, var(--color-paper) 72%, transparent);
+}
+.strikeLine {
+  position: absolute;
+  inset-inline: -0.12em;
+  inset-block-start: 50%;
+  block-size: 0.16em;
+  border-radius: 0.1em;
+  background: var(--color-lime);
+  box-shadow: 0 0 12px var(--color-lime);
+  transform-origin: left center;
+}
+:global([dir="rtl"]) .strikeLine { transform-origin: right center; }
+.rolesWrap {
+  position: relative;
+  display: block;
+}
+/* Physical left/top: the sparkles are placed from getBoundingClientRect (screen space). */
+.spark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  font-size: clamp(0.9rem, 1.6vw, 1.5rem);
+  line-height: 1;
+  text-shadow: 0 0 10px currentColor;
+  pointer-events: none;
+}
+.roles {
+  display: grid;
+  overflow: clip;
+  padding-block-end: 0.12em;
+  font-size: clamp(3rem, 10vw, 9.5rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  color: var(--color-paper);
+}
+.role {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+/* Before hydration only the first title shows; GSAP owns visibility afterwards. */
+.role:not(:first-child) { visibility: hidden; }
+:global(html[lang="ar"]) .roles {
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* ---- controls ---------------------------------------------------------------------- */
+.pause {
+  position: absolute;
+  inset-block-end: clamp(1.5rem, 6vh, 4rem);
+  inset-inline-end: var(--gutter);
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 1px solid color-mix(in oklab, var(--color-paper) 30%, transparent);
+  border-radius: 50%;
+  color: var(--color-paper);
+  background: color-mix(in oklab, var(--color-ink) 60%, transparent);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out-expo),
+    color var(--dur-fast) var(--ease-out-expo);
+}
+.pause:hover { background: var(--color-lime); color: var(--color-ink); border-color: var(--color-lime); }
+.pause:active { transform: scale(0.94); }
+
+/* ---- tablets: three figures, overlapped more; auto-transform in turn ---------------- */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .hero { --mq-top: 45%; }
+  .card { inline-size: min(42vw, calc(var(--card-h) * 0.558 * 0.88)); }
+  .card:nth-child(2) { inline-size: min(52vw, calc(var(--card-h) * 0.558)); }
+  .card:nth-child(1) { margin-inline-end: -16vw; }
+  .card:nth-child(3) { margin-inline-start: -16vw; }
+}
+/* Portrait tablets have height to spare: fill it (side figures may crop at the edges). */
+@media (min-width: 768px) and (max-width: 1099px) and (orientation: portrait) {
+  .hero { --card-h: calc(max(100svh, 640px) * 1.06); --mq-top: 40%; }
+  .card { inline-size: min(46vw, calc(var(--card-h) * 0.558 * 0.88)); }
+  .card:nth-child(2) { inline-size: min(60vw, calc(var(--card-h) * 0.558)); }
+  .card:nth-child(1) { margin-inline-end: -18vw; }
+  .card:nth-child(3) { margin-inline-start: -18vw; }
+  .ornSetDesktop { display: none; }
+  .ornSetTablet { display: block; }
+}
+
+/* ---- phones: one character at a time, sliding on its own ---------------------------- */
+@media (max-width: 767px) {
+  .hero {
+    --card-h: 100svh;
+    --card-sink: 0px;
+    --mq-top: 46%;
+    --m-card-w: min(108vw, calc((max(100svh, 640px) - 6rem) * 0.558));
+  }
+  .track {
+    inline-size: 100%;
+    justify-content: flex-start;
+    padding-inline: max(0px, calc((100vw - var(--m-card-w)) / 2));
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .track::-webkit-scrollbar { display: none; }
+  .card,
+  .card:nth-child(2) {
+    inline-size: var(--m-card-w);
+    margin: 0;
+    scroll-snap-align: center;
+  }
+  .card:nth-child(1),
+  .card:nth-child(3) { margin: 0; }
+  .stage { inset-block-end: var(--card-sink); }
+  .scrim { block-size: 45%; }
+  .mq { inline-size: 220vw; }
+  .ornSetDesktop,
+  .ornSetTablet { display: none; }
+  .ornSetPhone { display: block; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orn { animation: none; opacity: 0.3; }
+}

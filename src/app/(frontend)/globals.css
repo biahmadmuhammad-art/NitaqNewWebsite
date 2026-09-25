@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+/*
+ * Foundation tokens only. The full design system is extracted AFTER the
+ * sections are built; until then, add a token here rather than inlining a value.
+ * Colour values and contrast rules come from nitaq-logo/README.md.
+ */
+@theme {
+  --color-purple: #544da1;
+  --color-lime: #d4e160;
+  --color-ink: #0e0e14;
+  --color-paper: #ffffff;
+  /* Lighter brand violet for glows on the dark ground (#544da1 is too dark to shine). */
+  --color-violet-glow: #a594ff;
+
+  --font-sans: var(--font-latin), var(--font-arabic), system-ui, sans-serif;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+/* Layout and timing tokens (plain custom properties, not Tailwind utilities). */
+:root {
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+  --dur-fast: 200ms;
+  --dur-slow: 500ms;
+}
+
+@layer base {
+  html {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Arabic glyphs first on Arabic pages; Latin words inside still fall through to Manrope. */
+  html[lang="ar"] {
+    --font-sans: var(--font-arabic), var(--font-latin), system-ui, sans-serif;
+    line-height: 1.8;
+  }
+
+  /* Connected script: spacing breaks the letterforms. */
+  html[lang="ar"] * {
+    letter-spacing: 0 !important;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-lime);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important; /* an infinite loop at 0.01ms would flicker */
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .skip-link {
+    position: absolute;
+    inset-inline-start: 1rem;
+    inset-block-start: -100%;
+    padding: 0.5rem 1rem;
+    background: var(--color-lime);
+    color: var(--color-ink);
+    z-index: 100;
+  }
+  .skip-link:focus-visible {
+    inset-block-start: 1rem;
+  }
+
+  .lang-switch {
+    padding-block: 0.4rem;
+    padding-inline: 0.9rem;
+    border: 1px solid color-mix(in oklab, var(--color-paper) 30%, transparent);
+    border-radius: 999px;
+    transition: background-color 200ms var(--ease-out-expo), color 200ms var(--ease-out-expo);
+  }
+  .lang-switch:hover {
+    background: var(--color-lime);
+    color: var(--color-ink);
+    border-color: var(--color-lime);
+  }
+  .lang-switch:active {
+    transform: scale(0.97);
+  }
+}

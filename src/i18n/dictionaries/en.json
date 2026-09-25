@@ -1,0 +1,14 @@
+{
+  "meta": {
+    "title": "Nitaq — Digital Marketing Agency",
+    "description": "Nitaq is a digital marketing agency."
+  },
+  "common": {
+    "skipToContent": "Skip to content",
+    "switchLanguage": "Switch language"
+  },
+  "placeholder": {
+    "heading": "Nitaq is being built, one section at a time.",
+    "note": "Foundation ready: English and Arabic routes, brand colours, smooth scroll."
+  }
+}

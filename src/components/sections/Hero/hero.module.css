@@ -128,13 +128,16 @@
   position: relative;
   flex: none;
   margin: 0;
-  inline-size: min(33vw, calc(var(--card-h) * 0.558 * 0.95));
+  /* Height = the figure's share of the full frame (--hf) × the side scale; width follows the
+     crop's own aspect ratio (--ar). Both come from heroAssets.ts. */
+  --k: 0.95;
+  inline-size: min(34vw, calc(var(--card-h) * var(--hf) * var(--k) * var(--ar)));
   transition: filter var(--dur-slow) var(--ease-out-expo);
 }
 /* The track is always LTR, so these physical-looking insets are intentional. */
-.card:nth-child(1) { margin-inline-end: -4vw; }
-.card:nth-child(2) { z-index: 2; inline-size: min(35vw, calc(var(--card-h) * 0.558)); }
-.card:nth-child(3) { margin-inline-start: -4vw; }
+.card:nth-child(1) { margin-inline-end: -2.5vw; }
+.card:nth-child(2) { z-index: 2; --k: 1; inline-size: min(36vw, calc(var(--card-h) * var(--hf) * var(--k) * var(--ar))); }
+.card:nth-child(3) { margin-inline-start: -2.5vw; }
 
 /* Darken rather than fade: faded figures would let the marquees show through their bodies. */
 .stage[data-active] .card:not([data-on="true"]) {
@@ -144,7 +147,7 @@
 
 .frame {
   position: relative;
-  aspect-ratio: 1536 / 2752;
+  aspect-ratio: var(--ar);
 }
 .imgHuman,
 .imgWizard,
@@ -177,9 +180,10 @@
 
 /* Dark pill (the label is lime and can land on the lime marquee); centred by auto margins,
    which works in both directions. */
+/* Just above the head: the figure (and the frame) now starts at the top of the hood. */
 .label {
   position: absolute;
-  inset-block-start: 1.5%;
+  inset-block-end: calc(100% + 0.7rem);
   inset-inline: 0;
   z-index: 3;
   display: flex;
@@ -342,16 +346,16 @@
 /* ---- tablets: three figures, overlapped more; auto-transform in turn ---------------- */
 @media (min-width: 768px) and (max-width: 1099px) {
   .hero { --mq-top: 45%; }
-  .card { inline-size: min(42vw, calc(var(--card-h) * 0.558 * 0.88)); }
-  .card:nth-child(2) { inline-size: min(52vw, calc(var(--card-h) * 0.558)); }
+  .card { inline-size: min(40vw, calc(var(--card-h) * var(--hf) * var(--k) * var(--ar))); }
+  .card:nth-child(2) { inline-size: min(48vw, calc(var(--card-h) * var(--hf) * var(--k) * var(--ar))); }
   .card:nth-child(1) { margin-inline-end: -16vw; }
   .card:nth-child(3) { margin-inline-start: -16vw; }
 }
 /* Portrait tablets have height to spare: fill it (side figures may crop at the edges). */
 @media (min-width: 768px) and (max-width: 1099px) and (orientation: portrait) {
   .hero { --card-h: calc(max(100svh, 640px) * 1.06); --mq-top: 40%; }
-  .card { inline-size: min(46vw, calc(var(--card-h) * 0.558 * 0.88)); }
-  .card:nth-child(2) { inline-size: min(60vw, calc(var(--card-h) * 0.558)); }
+  .card { inline-size: min(44vw, calc(var(--card-h) * var(--hf) * var(--k) * var(--ar))); }
+  .card:nth-child(2) { inline-size: min(56vw, calc(var(--card-h) * var(--hf) * var(--k) * var(--ar))); }
   .card:nth-child(1) { margin-inline-end: -18vw; }
   .card:nth-child(3) { margin-inline-start: -18vw; }
   .ornSetDesktop { display: none; }
@@ -364,24 +368,29 @@
     --card-h: 100svh;
     --card-sink: 0px;
     --mq-top: 46%;
-    --m-card-w: min(108vw, calc((max(100svh, 640px) - 6rem) * 0.558));
+    --m-card-h: calc(max(100svh, 640px) - 6rem);
   }
   .track {
     inline-size: 100%;
     justify-content: flex-start;
-    padding-inline: max(0px, calc((100vw - var(--m-card-w)) / 2));
+    padding-inline: 0;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
     overscroll-behavior-x: contain;
   }
   .track::-webkit-scrollbar { display: none; }
+  /* One full-width slide per character, the figure centred in it. */
   .card,
   .card:nth-child(2) {
-    inline-size: var(--m-card-w);
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    inline-size: 100vw;
     margin: 0;
     scroll-snap-align: center;
   }
+  .frame { inline-size: min(100vw, calc(var(--m-card-h) * var(--hf) * var(--ar))); }
   .card:nth-child(1),
   .card:nth-child(3) { margin: 0; }
   .stage { inset-block-end: var(--card-sink); }

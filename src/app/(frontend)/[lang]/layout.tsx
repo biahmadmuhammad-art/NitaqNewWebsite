@@ -4,6 +4,7 @@ import { Manrope, Readex_Pro } from "next/font/google";
 import { hasLocale, locales, localeMeta } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { SmoothScroll } from "@/components/providers/SmoothScroll";
+import { CustomCursor } from "@/components/layout/CustomCursor";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { SITE_URL } from "@/lib/seo";
 import "../globals.css";
@@ -40,6 +41,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
           {dict.common.skipToContent}
         </a>
         <SmoothScroll>{children}</SmoothScroll>
+        <CustomCursor />
         <JsonLd
           data={{
             "@context": "https://schema.org",

@@ -13,3 +13,8 @@
 - Start here: `nitaq-section` (how a section gets built and verified), `nitaq-motion` (GSAP/Lenis wiring, Arabic/RTL animation rules, Lottie, SVG, 3D mounting), `nitaq-seo` (metadata, hreflang, JSON-LD, CWV while coding).
 - Libraries: `gsap-*` (official GreenSock), `motion-design` (LottieFiles), `r3f-*` (React Three Fiber), `playwright-cli` (run as `npx playwright cli ...`).
 - Commands: `npm test` (smoke + SEO + a11y/reduced-motion, desktop + mobile), `npm run test:seo`, `npm run shots` (screenshots en/ar × 390/768/1440 into `.shots/`), `npm run svg:optimize`, `npm run typecheck`.
+
+## Generated assets (regenerate, don't hand-edit)
+- Hero portraits: `scripts/make-depth.py` (Depth Anything V2) → `scripts/make-matte.py` (BiRefNet) → `scripts/make-hero-assets.py`, which crops each character tight to the figure and writes `public/hero/*` (incl. `-hit.png` hover masks) and `heroAssets.ts`.
+- Service icons: real 3D models in `scripts/service-icons/scene.js` (three.js), rendered offline by `node scripts/render-service-icons.mjs [id ...]` → `public/services/*.webp` + `serviceIcons.ts`. The site ships images, not a 3D engine.
+- Work screenshots (PLACEHOLDER): `node scripts/make-work-mockups.mjs` draws four invented brands' old/new sites → `public/work/*.webp` + `depth.png`. Replace with real case-study screenshots (same names, 16:10) and delete the script; the copy and numbers in `content/home.ts` → `work` are placeholders too.

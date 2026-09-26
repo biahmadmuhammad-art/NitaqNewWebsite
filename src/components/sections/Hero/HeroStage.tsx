@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import type { HeroCharacter } from "@/content/home";
 import { MagicPortrait } from "./magicPortrait";
+import { HERO_ASSETS } from "./heroAssets";
 import { HERO_PAUSE_EVENT } from "./HeroPauseButton";
 import styles from "./hero.module.css";
 
@@ -13,9 +14,8 @@ type Props = {
   lang: "en" | "ar";
 };
 
-const IMG_H = Math.round((1080 * 2752) / 1536);
 const SIZES = "(min-width: 1100px) 38vw, (min-width: 768px) 40vw, 78vw";
-const SCRAMBLE_CHARS = { en: "</>{}[]#01", ar: "ابتثجحخدذرزسشصضطظعغفقكلمنهوي" };
+const SCRAMBLE_CHARS = { en: "{}[]/#01", ar: "ابتثجحخدذرزسشصضطظعغفقكلمنهوي" };
 // Auto mode: everyone starts human; the developer (middle) turns first, then right, then left.
 const AUTO_ORDER = [1, 2, 0];
 const AUTO_FIRST_DELAY = 1.6;
@@ -226,19 +226,66 @@ export function HeroStage({ characters, label, lang }: Props) {
       // everyone back at rest (the developer a wizard, the others human). Leave fires before the
       // next enter, so gliding from one figure to another just retargets the tweens.
       if (mode === "hover") {
-        cards.forEach((card, i) => {
-          on(card, "pointerenter", (e) => {
-            setActive(i);
-            cards.forEach((_, j) => setLook(j, j === i, j === i ? originFrom(e, card) : undefined));
-          });
-          on(card, "pointermove", (e) => {
-            const p = portraits[i];
-            if (p && state[i].progress > 0 && state[i].progress < 1) p.origin = originFrom(e, card);
-          });
-          on(card, "pointerleave", (e) => {
-            setActive(null);
-            cards.forEach((_, j) => setLook(j, rest[j], j === i ? originFrom(e, card) : undefined));
-          });
+        // Hover follows the person, not their box: a tiny opacity mask per look says whether the
+        // pointer is on a visible pixel. Front figure first (the developer overlaps the others).
+        type HitMap = { w: number; h: number; a: Uint8ClampedArray };
+        const hitMaps: (HitMap | null)[][] = cards.map(() => [null, null]);
+        characters.forEach((c, i) =>
+          (["base", "wizard"] as const).forEach((v, k) => {
+            const img = new Image();
+            img.onload = () => {
+              const cv = document.createElement("canvas");
+              cv.width = img.naturalWidth;
+              cv.height = img.naturalHeight;
+              const g = cv.getContext("2d", { willReadFrequently: true })!;
+              g.drawImage(img, 0, 0);
+              hitMaps[i][k] = { w: cv.width, h: cv.height, a: g.getImageData(0, 0, cv.width, cv.height).data };
+            };
+            img.src = `/hero/${c.id}-${v}-hit.png`;
+          }),
+        );
+        const frameOf = cards.map((c) => c.querySelector<HTMLElement>(`.${styles.frame}`)!);
+        const order = cards.map((_, i) => i).sort((a, b) => Number(getComputedStyle(cards[b]).zIndex || 0) - Number(getComputedStyle(cards[a]).zIndex || 0));
+        const hitTest = (e: PointerEvent) => {
+          for (const i of order) {
+            const r = frameOf[i].getBoundingClientRect();
+            const u = (e.clientX - r.left) / r.width;
+            const v = (e.clientY - r.top) / r.height;
+            if (u < 0 || u >= 1 || v < 0 || v >= 1) continue;
+            const map = hitMaps[i][look[i] ? 1 : 0];
+            if (!map) return i; // mask not loaded yet: fall back to the box
+            const alpha = map.a[(Math.floor(v * map.h) * map.w + Math.floor(u * map.w)) * 4];
+            if (alpha > 90) return i;
+          }
+          return -1;
+        };
+
+        let hovered = -1;
+        const enter = (i: number, e: PointerEvent) => {
+          setActive(i);
+          cards.forEach((_, j) => setLook(j, j === i, j === i ? originFrom(e, frameOf[i]) : undefined));
+        };
+        const leave = (i: number, e: PointerEvent | null) => {
+          setActive(null);
+          cards.forEach((_, j) => setLook(j, rest[j], j === i && e ? originFrom(e, frameOf[i]) : undefined));
+        };
+        const retarget = (e: PointerEvent) => {
+          const i = hitTest(e);
+          if (i === hovered) {
+            const p = i >= 0 ? portraits[i] : null;
+            if (p && state[i].progress > 0 && state[i].progress < 1) p.origin = originFrom(e, frameOf[i]);
+            return;
+          }
+          const prev = hovered;
+          hovered = i;
+          if (i >= 0) enter(i, e);
+          else if (prev >= 0) leave(prev, e);
+          stage.dataset.hoverPerson = i >= 0 ? "true" : "false";
+        };
+        on(section, "pointermove", retarget);
+        on(section, "pointerleave", () => {
+          if (hovered >= 0) leave(hovered, null);
+          hovered = -1;
         });
 
         if (!reduced) {
@@ -246,14 +293,12 @@ export function HeroStage({ characters, label, lang }: Props) {
           // - depth parallax on every portrait, from the pointer's position relative to it
           //   (clamped to its box), eased at 18% per frame;
           // - a slight 3D turn of the hovered figure only (≤ 3° / 2°), eased at 6% per frame.
-          const frames = cards.map((c) => c.querySelector<HTMLElement>(`.${styles.frame}`)!);
           const target = cards.map(() => ({ x: 0, y: 0, rx: 0, ry: 0 }));
           const cur = cards.map(() => ({ x: 0, y: 0, rx: 0, ry: 0 }));
-          let hovered = -1;
           const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
           const aim = (e: PointerEvent) => {
-            cards.forEach((card, i) => {
-              const r = card.getBoundingClientRect();
+            cards.forEach((_, i) => {
+              const r = frameOf[i].getBoundingClientRect();
               const x = clamp01((e.clientX - r.left) / r.width) - 0.5;
               const y = 0.5 - clamp01((e.clientY - r.top) / r.height);
               target[i].x = x;
@@ -263,40 +308,31 @@ export function HeroStage({ characters, label, lang }: Props) {
             });
           };
           on(section, "pointermove", aim);
-          cards.forEach((card, i) => {
-            on(card, "pointerenter", (e) => {
-              hovered = i;
-              aim(e);
-            });
-            on(card, "pointerleave", (e) => {
-              if (hovered === i) hovered = -1;
-              aim(e);
-            });
-          });
+          on(section, "pointerleave", (e) => aim(e));
           const follow = () => {
             cur.forEach((c, i) => {
               const t = target[i];
               const dx = t.x - c.x, dy = t.y - c.y, drx = t.rx - c.rx, dry = t.ry - c.ry;
-              if (Math.abs(dx) + Math.abs(dy) > 0.0005) {
+              const moving = Math.abs(dx) + Math.abs(dy) > 0.0005;
+              const turning = Math.abs(drx) + Math.abs(dry) > 0.005;
+              if (moving) {
                 c.x += dx * 0.18;
                 c.y += dy * 0.18;
-                const p = portraits[i];
-                if (p) {
-                  p.pointer = [c.x, c.y];
-                  dirty[i] = true;
-                }
               }
-              if (Math.abs(drx) + Math.abs(dry) > 0.005) {
+              if (turning) {
                 c.rx += drx * 0.06;
                 c.ry += dry * 0.06;
-                frames[i].style.transform = `perspective(900px) translateY(${(-c.rx * 0.8).toFixed(2)}px) rotateX(${c.rx.toFixed(3)}deg) rotateY(${c.ry.toFixed(3)}deg)`;
               }
+              // The whole portrait drifts a few pixels toward the pointer and the hovered one turns
+              // slightly; nothing inside the image is warped.
+              if (moving || turning)
+                frameOf[i].style.transform = `perspective(900px) translate3d(${(c.x * 12).toFixed(2)}px, ${(-c.y * 7 - c.rx * 0.8).toFixed(2)}px, 0) rotateX(${c.rx.toFixed(3)}deg) rotateY(${c.ry.toFixed(3)}deg)`;
             });
           };
           gsap.ticker.add(follow);
           cleanups.push(() => {
             gsap.ticker.remove(follow);
-            frames.forEach((f) => (f.style.transform = ""));
+            frameOf.forEach((f) => (f.style.transform = ""));
           });
         }
         return () => cleanups.forEach((c) => c());
@@ -382,7 +418,14 @@ export function HeroStage({ characters, label, lang }: Props) {
           const human = variant(c.id, false);
           const wizard = variant(c.id, true);
           return (
-            <figure key={c.id} className={styles.card} data-card data-id={c.id} data-wizard-first={wizardFirst || undefined}>
+            <figure
+              key={c.id}
+              className={styles.card}
+              data-card
+              data-id={c.id}
+              data-wizard-first={wizardFirst || undefined}
+              style={{ "--ar": HERO_ASSETS[c.id].ar, "--hf": HERO_ASSETS[c.id].hf } as React.CSSProperties}
+            >
               <div className={styles.frame}>
                 {/* Pre-optimised WebP with alpha. Which one shows first is decided in CSS by screen
                     type (desktop: the developer as a wizard), then by data-look once JS runs. */}
@@ -393,8 +436,8 @@ export function HeroStage({ characters, label, lang }: Props) {
                   src={`${human}-1080.webp`}
                   srcSet={`${human}-640.webp 640w, ${human}-1080.webp 1080w`}
                   sizes={SIZES}
-                  width={1080}
-                  height={IMG_H}
+                  width={HERO_ASSETS[c.id].w}
+                  height={HERO_ASSETS[c.id].h}
                   alt={c.alt}
                   fetchPriority={c.id === "developer" ? "high" : "auto"}
                   loading="eager"
@@ -407,8 +450,8 @@ export function HeroStage({ characters, label, lang }: Props) {
                   src={`${wizard}-1080.webp`}
                   srcSet={`${wizard}-640.webp 640w, ${wizard}-1080.webp 1080w`}
                   sizes={SIZES}
-                  width={1080}
-                  height={IMG_H}
+                  width={HERO_ASSETS[c.id].w}
+                  height={HERO_ASSETS[c.id].h}
                   alt=""
                   aria-hidden="true"
                   fetchPriority={wizardFirst ? "high" : "auto"}

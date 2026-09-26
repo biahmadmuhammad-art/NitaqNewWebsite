@@ -8,6 +8,8 @@ import { Hero } from "@/components/sections/Hero/Hero";
 import heroStyles from "@/components/sections/Hero/hero.module.css";
 import { Logos } from "@/components/sections/Logos/Logos";
 import { Services } from "@/components/sections/Services/Services";
+import { Why } from "@/components/sections/Why/Why";
+import { Work } from "@/components/sections/Work/Work";
 import { homeContent } from "@/content/home";
 import { pageMetadata } from "@/lib/seo";
 
@@ -39,6 +41,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       <Hero lang={lang} topBar={topBar} {...content.hero} />
       <Logos {...content.logos} />
       <Services lang={lang} {...content.services} />
+      <Work lang={lang} services={content.services.items} {...content.work} />
+      <Why lang={lang} {...content.why} />
     </main>
   );
 }

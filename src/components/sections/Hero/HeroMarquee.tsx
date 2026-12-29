@@ -48,18 +48,29 @@ export function HeroMarquee({ items, variant, lang }: Props) {
       const loop = gsap.fromTo(
         textPath,
         { attr: { startOffset: rtl ? -period : 0 } },
-        { attr: { startOffset: rtl ? 0 : -period }, duration: period / (variant === "a" ? 55 : 42), ease: "none", repeat: -1 },
+        {
+          attr: { startOffset: rtl ? 0 : -period },
+          duration: period / (variant === "a" ? 55 : 42),
+          ease: "none",
+          repeat: -1,
+        },
       );
 
       // Fabric bump.
       const bump = { amp: 0, x: 0 };
       const draw = () => path.setAttribute("d", pathFor(bump.amp, bump.x));
-      const toX = gsap.quickTo(bump, "x", { duration: 0.45, ease: "power3", onUpdate: draw });
+      const toX = gsap.quickTo(bump, "x", {
+        duration: 0.45,
+        ease: "power3",
+        onUpdate: draw,
+      });
       let lifted = false;
       const onMove = (e: PointerEvent) => {
         const ctm = svg.getScreenCTM();
         if (!ctm) return;
-        const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+        const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+          ctm.inverse(),
+        );
         const over = Math.abs(p.y - CY) < 60;
         if (over) {
           if (!lifted) bump.x = p.x;
@@ -67,9 +78,24 @@ export function HeroMarquee({ items, variant, lang }: Props) {
         }
         if (over !== lifted) {
           lifted = over;
-          gsap.to(bump, over
-            ? { amp: BUMP_LIFT, duration: 0.6, ease: "power3.out", overwrite: "auto", onUpdate: draw }
-            : { amp: 0, duration: 1.4, ease: "elastic.out(1, 0.3)", overwrite: "auto", onUpdate: draw });
+          gsap.to(
+            bump,
+            over
+              ? {
+                  amp: BUMP_LIFT,
+                  duration: 0.6,
+                  ease: "power3.out",
+                  overwrite: "auto",
+                  onUpdate: draw,
+                }
+              : {
+                  amp: 0,
+                  duration: 1.4,
+                  ease: "elastic.out(1, 0.3)",
+                  overwrite: "auto",
+                  onUpdate: draw,
+                },
+          );
         }
       };
       section.addEventListener("pointermove", onMove);
@@ -99,18 +125,33 @@ export function HeroMarquee({ items, variant, lang }: Props) {
   );
 
   return (
-    <svg ref={ref} className={`${styles.mq} ${variant === "a" ? styles.mqA : styles.mqB}`} height={H} aria-hidden="true">
+    <svg
+      ref={ref}
+      className={`${styles.mq} ${variant === "a" ? styles.mqA : styles.mqB}`}
+      height={H}
+      aria-hidden="true"
+    >
       <defs>
         <path id={pathId} d={pathFor(0, 0)} />
       </defs>
       <use href={`#${pathId}`} className={styles.mqBand} />
-      <text className={styles.mqText} direction="ltr" dominantBaseline="central">
+      <text
+        className={styles.mqText}
+        direction="ltr"
+        dominantBaseline="central"
+      >
         <textPath href={`#${pathId}`} startOffset="0">
           {text}
         </textPath>
       </text>
       {/* Measures one repeat so the loop is seamless. */}
-      <text data-probe className={styles.mqText} direction="ltr" x={-9999} y={-9999}>
+      <text
+        data-probe
+        className={styles.mqText}
+        direction="ltr"
+        x={-9999}
+        y={-9999}
+      >
         {unit}
       </text>
     </svg>

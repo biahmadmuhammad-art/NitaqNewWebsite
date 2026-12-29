@@ -1,0 +1,262 @@
+/* How we work — a big word held on screen while the step cards rise past it. */
+
+.process {
+  position: relative;
+  background: var(--color-ink);
+}
+
+/* The word: sticky, so it stays in the middle of the screen for the whole section (the cards
+   scroll over it). Its own screen-tall box is also the empty moment before the first card. */
+.stage {
+  position: sticky;
+  top: 0;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  block-size: 100svh;
+  padding-inline: var(--gutter);
+  overflow: hidden;
+}
+.stage::before {
+  /* a faint pool of violet behind the word */
+  content: "";
+  position: absolute;
+  inset: 20% 10%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklab, var(--color-purple) 22%, transparent),
+    transparent
+  );
+  pointer-events: none;
+}
+
+/* The smoke the word forms out of (ProcessWord): the whole screen, so it can rise and spread. */
+.smoke {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+
+/* Dim letters with a band of magic light running across them (left to right in English, right
+   to left in Arabic); ::after is the same band, blurred, as its glow. */
+.word {
+  --dim: #1f1c30;
+  --band: linear-gradient(
+    90deg,
+    transparent 0 42%,
+    #fff 48%,
+    var(--color-lime) 50%,
+    #fff 52%,
+    transparent 58% 100%
+  );
+  position: relative;
+  margin: 0;
+  font-size: clamp(3.5rem, 12.5vw, 13rem);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  text-align: center;
+  white-space: nowrap;
+  color: transparent;
+  background:
+    var(--band) 100% 0 / 250% 100% no-repeat,
+    linear-gradient(var(--dim), var(--dim));
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: process-sweep 4.5s linear infinite;
+}
+:global(html[lang="ar"]) .word {
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+.word::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  background: var(--band) 100% 0 / 250% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: blur(14px);
+  opacity: 0.9;
+  animation: inherit;
+  pointer-events: none;
+}
+@keyframes process-sweep {
+  from {
+    background-position:
+      100% 0,
+      0 0;
+  }
+  to {
+    background-position:
+      0% 0,
+      0 0;
+  }
+}
+:global([dir="rtl"]) .word,
+:global([dir="rtl"]) .word::after {
+  animation-direction: reverse;
+}
+
+/* ---- the cards: stepped across the screen, each further down than the one before ---------- */
+.steps {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1rem, 4vw, 5rem);
+  align-items: start;
+  margin: 0;
+  /* After the last card, the word stays alone a while: the padding has to be taller than the screen
+     so the last card is gone before the word lets go. */
+  padding: 0 var(--gutter) 108svh;
+  list-style: none;
+}
+.steps > li:nth-child(2) {
+  margin-block-start: 48svh;
+}
+.steps > li:nth-child(3) {
+  margin-block-start: 82svh;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-block-size: clamp(380px, 58svh, 520px);
+  padding: clamp(1.1rem, 1.6vw, 1.6rem);
+  border: 1px solid color-mix(in oklab, var(--color-paper) 12%, transparent);
+  border-radius: 4px;
+  background: #0b0a14;
+  overflow: hidden;
+  transition:
+    border-color var(--dur-slow) var(--ease-out-expo),
+    box-shadow var(--dur-slow) var(--ease-out-expo);
+}
+.label {
+  align-self: center;
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  color: color-mix(in oklab, var(--color-paper) 60%, transparent);
+  white-space: nowrap;
+}
+.stepTitle {
+  margin: 0.35rem 0 0.8rem;
+  text-align: center;
+  font-size: clamp(1.25rem, 1.7vw, 1.6rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-paper);
+}
+:global(html[lang="ar"]) .stepTitle {
+  letter-spacing: 0;
+}
+.stepText {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: color-mix(in oklab, var(--color-paper) 66%, transparent);
+}
+/* The big number at the foot: "#." small, the digits huge. */
+.bigNum {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.2rem;
+  margin-block-start: auto;
+  padding-block-start: 1rem;
+  font-size: clamp(4.5rem, 7vw, 7rem);
+  font-weight: 500;
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+  color: var(--color-lime);
+  text-shadow: 0 0 40px color-mix(in oklab, var(--color-lime) 40%, transparent);
+  direction: ltr;
+  unicode-bidi: isolate;
+  transition:
+    color var(--dur-slow) var(--ease-out-expo),
+    text-shadow var(--dur-slow) var(--ease-out-expo);
+}
+:global([dir="rtl"]) .bigNum {
+  align-self: flex-end;
+}
+.bigNum i {
+  font-size: 0.3em;
+  font-style: normal;
+  line-height: 1;
+  margin-block-start: 0.35em;
+  letter-spacing: 0;
+}
+
+/* Hover: the card fills like a potion (.potion, globals.css); its words go dark as the liquid
+   rises past them — the number at the foot first, the title last. */
+.label,
+.stepTitle,
+.stepText {
+  transition:
+    color 0.4s var(--ease-out-expo),
+    border-color 0.4s var(--ease-out-expo);
+}
+@media (hover: hover) {
+  .card:hover .bigNum {
+    color: var(--color-ink);
+    text-shadow: none;
+    transition-delay: 0.1s;
+  }
+  .card:hover .stepText {
+    color: color-mix(in oklab, var(--color-ink) 85%, transparent);
+    transition-delay: 0.45s;
+  }
+  .card:hover .stepTitle {
+    color: var(--color-ink);
+    transition-delay: 0.6s;
+  }
+  .card:hover .label {
+    color: color-mix(in oklab, var(--color-ink) 75%, transparent);
+    transition-delay: 0.65s;
+  }
+}
+
+/* ---- tablets & phones: one column, each card lower and a little to the side ---------------- */
+@media (max-width: 900px) {
+  .word {
+    white-space: normal;
+    font-size: min(22vw, 9rem);
+    line-height: 0.95;
+  }
+  :global(html[lang="ar"]) .word {
+    line-height: 1.25;
+  }
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28svh;
+    padding-block-end: 106svh;
+  }
+  .steps > li:nth-child(n) {
+    margin-block-start: 0;
+    inline-size: min(100%, 26rem);
+  }
+  .steps > li:nth-child(2) {
+    justify-self: center;
+  }
+  .steps > li:nth-child(3) {
+    justify-self: end;
+  }
+  .card {
+    min-block-size: 360px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word,
+  .word::after {
+    animation: none;
+    background-position:
+      50% 0,
+      0 0;
+  }
+}

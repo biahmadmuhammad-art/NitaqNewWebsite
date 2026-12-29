@@ -18,14 +18,25 @@ export function Hero({ lang, topBar, ...c }: Props) {
         <HeroMarquee items={c.marqueeA} variant="a" lang={lang} />
         <HeroMarquee items={c.marqueeB} variant="b" lang={lang} />
       </div>
-      <HeroStage characters={c.characters} label={c.charactersLabel} lang={lang} />
+      <HeroStage
+        characters={c.characters}
+        label={c.charactersLabel}
+        lang={lang}
+      />
       <div className={styles.scrim} aria-hidden="true" />
       {/* Desktop only (data-hero-mode="hover", set by the stage). */}
       <p className={styles.hint} aria-hidden="true">
         <span className={styles.hintHover}>{c.hoverHint} ◎</span>
       </p>
       <div className={styles.copy}>
-        <HeroHeadline id="hero-heading" lead={c.lead} struck={c.struck} roles={c.roles} headline={c.headline} lang={lang} />
+        <HeroHeadline
+          id="hero-heading"
+          lead={c.lead}
+          struck={c.struck}
+          roles={c.roles}
+          headline={c.headline}
+          lang={lang}
+        />
       </div>
       <HeroPauseButton pauseLabel={c.pauseLabel} playLabel={c.playLabel} />
     </section>

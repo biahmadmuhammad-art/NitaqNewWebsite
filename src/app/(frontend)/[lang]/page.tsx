@@ -3,11 +3,19 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { hasLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
+import { BottomNav } from "@/components/layout/BottomNav";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
+import { Contact, SiteFooter } from "@/components/sections/Contact/Contact";
+import { Faq } from "@/components/sections/Faq/Faq";
 import { Hero } from "@/components/sections/Hero/Hero";
+import { Insights } from "@/components/sections/Insights/Insights";
 import heroStyles from "@/components/sections/Hero/hero.module.css";
 import { Logos } from "@/components/sections/Logos/Logos";
+import { Mind } from "@/components/sections/Mind/Mind";
+import { Process } from "@/components/sections/Process/Process";
 import { Services } from "@/components/sections/Services/Services";
+import { Team } from "@/components/sections/Team/Team";
+import { Testimonials } from "@/components/sections/Testimonials/Testimonials";
 import { Why } from "@/components/sections/Why/Why";
 import { Work } from "@/components/sections/Work/Work";
 import { homeContent } from "@/content/home";
@@ -37,12 +45,23 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   );
 
   return (
-    <main id="main">
-      <Hero lang={lang} topBar={topBar} {...content.hero} />
-      <Logos {...content.logos} />
-      <Services lang={lang} {...content.services} />
-      <Work lang={lang} services={content.services.items} {...content.work} />
-      <Why lang={lang} {...content.why} />
-    </main>
+    <>
+      <main id="main">
+        <Hero lang={lang} topBar={topBar} {...content.hero} />
+        <Logos {...content.logos} />
+        <Services lang={lang} {...content.services} />
+        <Work lang={lang} services={content.services.items} {...content.work} />
+        <Why lang={lang} {...content.why} />
+        <Process lang={lang} {...content.process} />
+      <Mind lang={lang} content={content.mind} services={content.services.items} />
+        <Testimonials lang={lang} {...content.testimonials} />
+        <Team lang={lang} {...content.team} />
+        <Insights lang={lang} {...content.insights} />
+        <Faq {...content.faq} />
+        <Contact content={content.contact} />
+      </main>
+      <SiteFooter lang={lang} content={content.contact} services={content.services.items} switcher={<LanguageSwitcher current={lang} label={dict.common.switchLanguage} />} />
+      <BottomNav content={content.menu} switcher={<LanguageSwitcher current={lang} label={dict.common.switchLanguage} />} />
+    </>
   );
 }

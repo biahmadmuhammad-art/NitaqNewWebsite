@@ -3,7 +3,11 @@
 .services {
   /* The whole section fits one screen: the card's height comes from the viewport. */
   --pad: clamp(1.75rem, 6svh, 4.5rem);
-  --card-h: min(calc(100svh - 2 * var(--pad) - 4rem), 500px, calc(18.5vw * 12 / 7));
+  --card-h: min(
+    calc(100svh - 2 * var(--pad) - 4rem),
+    500px,
+    calc(18.5vw * 12 / 7)
+  );
   --card-w: calc(var(--card-h) * 7 / 12);
   position: relative;
   display: grid;
@@ -35,11 +39,20 @@
   letter-spacing: -0.035em;
   color: var(--color-paper);
 }
-:global(html[lang="ar"]) .title { font-size: clamp(1.7rem, min(3vw, 5.4svh), 2.9rem); font-weight: 700; line-height: 1.25; }
+:global(html[lang="ar"]) .title {
+  font-size: clamp(1.7rem, min(3vw, 5.4svh), 2.9rem);
+  font-weight: 700;
+  line-height: 1.25;
+}
 /* Short screens: the heading gives up height so heading + list still fit beside the deck. */
 @media (min-width: 901px) and (max-height: 800px) {
-  .title { font-size: clamp(1.8rem, 5.2svh, 3rem); }
-  .intro { font-size: 0.95rem; line-height: 1.5; }
+  .title {
+    font-size: clamp(1.8rem, 5.2svh, 3rem);
+  }
+  .intro {
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
 }
 .intro {
   max-inline-size: 48ch;
@@ -55,13 +68,17 @@
   align-items: center;
   gap: clamp(1rem, 3vw, 3.5rem);
 }
-.side { min-inline-size: 0; }
+.side {
+  min-inline-size: 0;
+}
 
 /* ---- the deck ------------------------------------------------------------------------ */
 /* The front card in the middle, three cards fanned out behind it on either side. */
 .deck {
   position: relative;
-  inline-size: calc(var(--card-w) * 2.25); /* the outermost cards may overhang the gap */
+  inline-size: calc(
+    var(--card-w) * 2.25
+  ); /* the outermost cards may overhang the gap */
   block-size: calc(var(--card-h) * 1.08);
   perspective: 1400px;
   touch-action: pan-y; /* vertical swipes still scroll the page; sideways ones drag the card */
@@ -76,8 +93,12 @@
   transform-style: preserve-3d;
   cursor: pointer;
 }
-.card[data-on="true"] { cursor: grab; }
-.deck[data-dragging="true"] .card[data-on="true"] { cursor: grabbing; }
+.card[data-on="true"] {
+  cursor: grab;
+}
+.deck[data-dragging="true"] .card[data-on="true"] {
+  cursor: grabbing;
+}
 .inner {
   position: absolute;
   inset: 0;
@@ -89,8 +110,14 @@
   overflow: hidden;
   border-radius: 18px;
   /* card stock: a light edge, so the stacked cards separate into visible layers */
-  border: 1px solid color-mix(in oklab, var(--color-violet-glow) 38%, transparent);
-  background: radial-gradient(120% 80% at 50% 45%, #1f1b3a 0%, #121020 55%, var(--color-ink) 100%);
+  border: 1px solid
+    color-mix(in oklab, var(--color-violet-glow) 38%, transparent);
+  background: radial-gradient(
+    120% 80% at 50% 45%,
+    #1f1b3a 0%,
+    #121020 55%,
+    var(--color-ink) 100%
+  );
   box-shadow:
     0 0 0 1px color-mix(in oklab, var(--color-ink) 70%, transparent),
     0 6px 14px -8px rgb(0 0 0 / 0.8);
@@ -105,22 +132,34 @@
   position: absolute;
   z-index: 2;
   inset: 10px;
-  border: 1px solid color-mix(in oklab, var(--color-violet-glow) 40%, transparent);
+  border: 1px solid
+    color-mix(in oklab, var(--color-violet-glow) 40%, transparent);
   border-radius: 12px;
   pointer-events: none;
 }
-.card[data-depth="1"] .face { filter: brightness(0.62) saturate(0.75); }
-.card[data-depth="2"] .face { filter: brightness(0.45) saturate(0.6); }
-.card[data-depth="3"] .face { filter: brightness(0.32) saturate(0.5); }
+.card[data-depth="1"] .face {
+  filter: brightness(0.62) saturate(0.75);
+}
+.card[data-depth="2"] .face {
+  filter: brightness(0.45) saturate(0.6);
+}
+.card[data-depth="3"] .face {
+  filter: brightness(0.32) saturate(0.5);
+}
 /* A card behind lifts a little under the pointer: click to bring it forward. */
-.card:not([data-on="true"]) .inner { transition: translate var(--dur-slow) var(--ease-out-expo); }
-.card:not([data-on="true"]):hover .inner { translate: 0 -3%; }
+.card:not([data-on="true"]) .inner {
+  transition: translate var(--dur-slow) var(--ease-out-expo);
+}
+.card:not([data-on="true"]):hover .inner {
+  translate: 0 -3%;
+}
 .card[data-on="true"] .face {
   border-color: color-mix(in oklab, var(--color-lime) 55%, transparent);
   box-shadow:
     0 0 0 1px color-mix(in oklab, var(--color-ink) 60%, transparent),
     0 40px 80px -30px rgb(0 0 0 / 0.95),
-    0 0 70px -18px color-mix(in oklab, var(--color-violet-glow) 70%, transparent);
+    0 0 70px -18px
+      color-mix(in oklab, var(--color-violet-glow) 70%, transparent);
 }
 
 /* Depth inside the card: the art behind moves against the pointer, the symbol with it, and the
@@ -169,36 +208,90 @@
   background: radial-gradient(closest-side, rgb(4 3 12 / 0.75), transparent);
   transform: translate(calc(var(--px, 0) * -22px), calc(var(--py, 0) * -6px));
 }
-.card[data-on="true"] .icon { animation: icon-float 5s ease-in-out infinite; }
-.card[data-on="true"] .iconShadow { animation: shadow-float 5s ease-in-out infinite; }
+.card[data-on="true"] .icon,
+.card[data-on="true"] .iconAnim {
+  animation: icon-float 5s ease-in-out infinite;
+}
+/* The animated symbol: an animated WebP of the same frames as the still (strip-to-animated.mjs; it
+   used to be a 14000 px strip stepped with object-position, which made the deck stutter). It shows
+   on the front card once loaded, and the still steps aside. */
+.iconAnim {
+  position: relative;
+  z-index: 1;
+  grid-area: 1 / 1;
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: 100%;
+  max-block-size: 100%;
+  object-fit: contain;
+  opacity: 0;
+  user-select: none;
+}
+.card[data-on="true"][data-anim="ready"] .iconAnim {
+  opacity: 1;
+}
+.card[data-on="true"][data-anim="ready"] .icon {
+  opacity: 0;
+}
+/* An animated image can't be paused: with motion paused, the still comes back. */
+:global(html[data-motion="paused"]) .card[data-on="true"][data-anim="ready"] .iconAnim { opacity: 0; }
+:global(html[data-motion="paused"]) .card[data-on="true"][data-anim="ready"] .icon { opacity: 1; }
+.card[data-on="true"] .iconShadow {
+  animation: shadow-float 5s ease-in-out infinite;
+}
 @keyframes icon-float {
-  50% { translate: 0 -4%; }
+  50% {
+    translate: 0 -4%;
+  }
 }
 @keyframes shadow-float {
-  50% { scale: 0.82; opacity: 0.7; }
+  50% {
+    scale: 0.82;
+    opacity: 0.7;
+  }
 }
 
-.artLight { transform-origin: 50% 48%; }
-.artRays line { stroke: color-mix(in oklab, var(--color-paper) 14%, transparent); stroke-width: 0.6; }
+.artLight {
+  transform-origin: 50% 48%;
+}
+.artRays line {
+  stroke: color-mix(in oklab, var(--color-paper) 14%, transparent);
+  stroke-width: 0.6;
+}
 .artCircle {
   fill: none;
   stroke: color-mix(in oklab, var(--color-lime) 35%, transparent);
   stroke-width: 0.8;
   transform-origin: 100px 118px;
 }
-.artStars circle { fill: var(--color-paper); }
+.artStars circle {
+  fill: var(--color-paper);
+}
 /* Only the drawn card animates its staging. */
-.card[data-on="true"] .artLight { animation: art-breathe 4.5s ease-in-out infinite; }
-.card[data-on="true"] .artCircle { animation: art-turn 40s linear infinite; }
-.card[data-on="true"] .artStars circle { animation: art-twinkle 3s ease-in-out infinite; }
+.card[data-on="true"] .artLight {
+  animation: art-breathe 4.5s ease-in-out infinite;
+}
+.card[data-on="true"] .artCircle {
+  animation: art-turn 40s linear infinite;
+}
+.card[data-on="true"] .artStars circle {
+  animation: art-twinkle 3s ease-in-out infinite;
+}
 @keyframes art-breathe {
-  50% { opacity: 0.7; transform: scale(1.06); }
+  50% {
+    opacity: 0.7;
+    transform: scale(1.06);
+  }
 }
 @keyframes art-turn {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 @keyframes art-twinkle {
-  50% { opacity: 0.25; }
+  50% {
+    opacity: 0.25;
+  }
 }
 
 /* Corner indices, like a playing card: numeral over suit; the bottom pair upside down. The card
@@ -213,10 +306,24 @@
   color: var(--color-lime);
   text-shadow: 0 0 10px color-mix(in oklab, var(--color-lime) 60%, transparent);
 }
-.tl { top: 16px; left: 16px; }
-.tr { top: 16px; right: 16px; }
-.bl { bottom: 16px; left: 16px; transform: rotate(180deg); }
-.br { bottom: 16px; right: 16px; transform: rotate(180deg); }
+.tl {
+  top: 16px;
+  left: 16px;
+}
+.tr {
+  top: 16px;
+  right: 16px;
+}
+.bl {
+  bottom: 16px;
+  left: 16px;
+  transform: rotate(180deg);
+}
+.br {
+  bottom: 16px;
+  right: 16px;
+  transform: rotate(180deg);
+}
 .indexNumeral {
   font-size: 0.8rem;
   font-weight: 800;
@@ -227,7 +334,9 @@
   inline-size: 0.8rem;
   block-size: 0.8rem;
   fill: currentColor;
-  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--color-lime) 70%, transparent));
+  filter: drop-shadow(
+    0 0 4px color-mix(in oklab, var(--color-lime) 70%, transparent)
+  );
 }
 
 .cardTitle {
@@ -243,7 +352,10 @@
   color: var(--color-paper);
   white-space: nowrap;
 }
-:global(html[lang="ar"]) .cardTitle { font-size: clamp(0.8rem, calc(var(--card-w) * 0.034), 1rem); letter-spacing: 0; }
+:global(html[lang="ar"]) .cardTitle {
+  font-size: clamp(0.8rem, calc(var(--card-w) * 0.034), 1rem);
+  letter-spacing: 0;
+}
 
 /* Dust drifting up around the symbol, inside the card. */
 .dust {
@@ -266,11 +378,22 @@
   animation: dust-rise 5s ease-out infinite;
   animation-delay: calc(var(--i) * -0.63s);
 }
-.dust i:nth-child(even) { background: var(--color-violet-glow); box-shadow: 0 0 6px var(--color-violet-glow); }
+.dust i:nth-child(even) {
+  background: var(--color-violet-glow);
+  box-shadow: 0 0 6px var(--color-violet-glow);
+}
 @keyframes dust-rise {
-  0% { transform: translateY(0) scale(0.6); opacity: 0; }
-  20% { opacity: 0.9; }
-  100% { transform: translateY(-140px) scale(1); opacity: 0; }
+  0% {
+    transform: translateY(0) scale(0.6);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-140px) scale(1);
+    opacity: 0;
+  }
 }
 
 /* Foil sheen that follows the pointer. */
@@ -278,23 +401,31 @@
   position: absolute;
   z-index: 4;
   inset: 0;
-  background: radial-gradient(circle at calc(50% + var(--px, 0) * 100%) calc(40% + var(--py, 0) * 100%), rgb(255 255 255 / 0.14), transparent 45%);
+  background: radial-gradient(
+    circle at calc(50% + var(--px, 0) * 100%) calc(40% + var(--py, 0) * 100%),
+    rgb(255 255 255 / 0.14),
+    transparent 45%
+  );
   mix-blend-mode: screen;
   pointer-events: none;
   opacity: 0;
   transition: opacity var(--dur-slow) var(--ease-out-expo);
 }
-.card[data-on="true"] .foil { opacity: 1; }
+.card[data-on="true"] .foil {
+  opacity: 1;
+}
 
 /* ---- the list ------------------------------------------------------------------------ */
 .list {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-block-start: 1px solid color-mix(in oklab, var(--color-paper) 12%, transparent);
+  border-block-start: 1px solid
+    color-mix(in oklab, var(--color-paper) 12%, transparent);
 }
 .item {
-  border-block-end: 1px solid color-mix(in oklab, var(--color-paper) 12%, transparent);
+  border-block-end: 1px solid
+    color-mix(in oklab, var(--color-paper) 12%, transparent);
 }
 .trigger {
   display: grid;
@@ -310,12 +441,18 @@
   text-align: start;
   cursor: pointer;
 }
-.trigger:focus-visible { outline-offset: 4px; }
+.trigger:focus-visible {
+  outline-offset: 4px;
+}
 .itemNumeral {
   font-size: 0.85rem;
   font-weight: 700;
   letter-spacing: 0.25em;
-  color: color-mix(in oklab, var(--color-paper) 58%, transparent); /* ≥ 4.5:1 for small text */
+  color: color-mix(
+    in oklab,
+    var(--color-paper) 58%,
+    transparent
+  ); /* ≥ 4.5:1 for small text */
   transition: color var(--dur-fast) var(--ease-out-expo);
 }
 .itemName {
@@ -324,26 +461,50 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   color: color-mix(in oklab, var(--color-paper) 45%, transparent);
-  transition: color var(--dur-fast) var(--ease-out-expo), transform var(--dur-slow) var(--ease-out-expo);
+  transition:
+    color var(--dur-fast) var(--ease-out-expo),
+    transform var(--dur-slow) var(--ease-out-expo);
 }
 .itemArrow {
   font-size: 1.4rem;
   color: var(--color-lime);
   opacity: 0;
   transform: translateX(-0.5rem);
-  transition: opacity var(--dur-fast) var(--ease-out-expo), transform var(--dur-slow) var(--ease-out-expo);
+  transition:
+    opacity var(--dur-fast) var(--ease-out-expo),
+    transform var(--dur-slow) var(--ease-out-expo);
 }
-:global([dir="rtl"]) .itemArrow { transform: translateX(0.5rem) scaleX(-1); }
-.trigger:hover .itemName { color: color-mix(in oklab, var(--color-paper) 80%, transparent); }
-.item[data-on="true"] .itemNumeral { color: var(--color-lime); }
-.item[data-on="true"] .itemName { color: var(--color-paper); transform: translateX(0.4rem); }
-:global([dir="rtl"]) .item[data-on="true"] .itemName { transform: translateX(-0.4rem); }
-.item[data-on="true"] .itemArrow { opacity: 1; transform: none; }
-:global([dir="rtl"]) .item[data-on="true"] .itemArrow { transform: scaleX(-1); }
+:global([dir="rtl"]) .itemArrow {
+  transform: translateX(0.5rem) scaleX(-1);
+}
+.trigger:hover .itemName {
+  color: color-mix(in oklab, var(--color-paper) 80%, transparent);
+}
+.item[data-on="true"] .itemNumeral {
+  color: var(--color-lime);
+}
+.item[data-on="true"] .itemName {
+  color: var(--color-paper);
+  transform: translateX(0.4rem);
+}
+:global([dir="rtl"]) .item[data-on="true"] .itemName {
+  transform: translateX(-0.4rem);
+}
+.item[data-on="true"] .itemArrow {
+  opacity: 1;
+  transform: none;
+}
+:global([dir="rtl"]) .item[data-on="true"] .itemArrow {
+  transform: scaleX(-1);
+}
 
-:global(html[lang="ar"]) .itemName { line-height: 1.15; }
+:global(html[lang="ar"]) .itemName {
+  line-height: 1.15;
+}
 @media (max-height: 800px) {
-  :global(html[lang="ar"]) .trigger { padding-block: clamp(0.3rem, 1svh, 0.95rem); }
+  :global(html[lang="ar"]) .trigger {
+    padding-block: clamp(0.3rem, 1svh, 0.95rem);
+  }
 }
 
 /* Description: in the DOM for everyone (and crawlers); opens under the active service. */
@@ -352,7 +513,9 @@
   grid-template-rows: 0fr;
   transition: grid-template-rows var(--dur-slow) var(--ease-out-expo);
 }
-.item[data-on="true"] .descWrap { grid-template-rows: 1fr; }
+.item[data-on="true"] .descWrap {
+  grid-template-rows: 1fr;
+}
 .desc {
   overflow: hidden;
   max-inline-size: 52ch;
@@ -362,7 +525,9 @@
   line-height: 1.6;
   color: color-mix(in oklab, var(--color-paper) 70%, transparent);
 }
-.item[data-on="true"] .desc { padding-block-end: clamp(0.75rem, 2svh, 1.25rem); }
+.item[data-on="true"] .desc {
+  padding-block-end: clamp(0.75rem, 2svh, 1.25rem);
+}
 
 /* ---- tablets & phones: heading, deck, list ----------------------------------------- */
 @media (max-width: 900px) {
@@ -371,11 +536,27 @@
     --card-h: calc(var(--card-w) * 12 / 7);
     min-block-size: 0;
   }
-  .body { grid-template-columns: 1fr; justify-items: center; gap: 0; }
-  .side { display: contents; }
-  .head { order: 0; justify-self: stretch; }
-  .deck { order: 1; inline-size: min(100%, calc(var(--card-w) * 2.4)); margin-block: 0.5rem 2rem; }
-  .list { order: 2; inline-size: 100%; }
+  .body {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 0;
+  }
+  .side {
+    display: contents;
+  }
+  .head {
+    order: 0;
+    justify-self: stretch;
+  }
+  .deck {
+    order: 1;
+    inline-size: min(100%, calc(var(--card-w) * 2.4));
+    margin-block: 0.5rem 2rem;
+  }
+  .list {
+    order: 2;
+    inline-size: 100%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -383,7 +564,12 @@
   .card[data-on="true"] .artCircle,
   .card[data-on="true"] .artStars circle,
   .card[data-on="true"] .icon,
+  .card[data-on="true"] .iconAnim,
   .card[data-on="true"] .iconShadow,
-  .card[data-on="true"] .dust i { animation: none; }
-  .dust { display: none; }
+  .card[data-on="true"] .dust i {
+    animation: none;
+  }
+  .dust {
+    display: none;
+  }
 }

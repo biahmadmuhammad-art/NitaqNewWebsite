@@ -11,12 +11,29 @@ const LIME: [number, number, number] = [212, 225, 96]; // --color-lime
 const PAPER = "#ffffff";
 
 type Grain = {
-  x: number; y: number; vx: number; vy: number;
-  hx: number; hy: number; // home (the glyph pixel)
-  sx: number; sy: number; // start (incoming grains)
-  delay: number; seed: number; smoke: 0 | 1;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  hx: number;
+  hy: number; // home (the glyph pixel)
+  sx: number;
+  sy: number; // start (incoming grains)
+  delay: number;
+  seed: number;
+  smoke: 0 | 1;
 };
-type Puff = { x: number; y: number; vx: number; vy: number; r0: number; r1: number; t0: number; life: number; smoke: 0 | 1 };
+type Puff = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r0: number;
+  r1: number;
+  t0: number;
+  life: number;
+  smoke: 0 | 1;
+};
 
 const OUT_LIFE = 0.95; // seconds a grain takes to blow away
 const IN_TIME = 0.85; // seconds a grain takes to settle
@@ -53,7 +70,10 @@ export class SmokeText {
   private onReveal: (() => void) | null = null;
   private revealed = false;
 
-  constructor(private canvas: HTMLCanvasElement, private maxGrains: number) {
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private maxGrains: number,
+  ) {
     this.ctx = canvas.getContext("2d")!;
   }
 
@@ -62,7 +82,13 @@ export class SmokeText {
   }
 
   /** Swap `from` (null for the first word) to `to`. `onHide`/`onReveal` flip the DOM words. */
-  swap(from: HTMLElement | null, to: HTMLElement, rtl: boolean, onHide: () => void, onReveal: () => void) {
+  swap(
+    from: HTMLElement | null,
+    to: HTMLElement,
+    rtl: boolean,
+    onHide: () => void,
+    onReveal: () => void,
+  ) {
     this.fit();
     const box = this.canvas.getBoundingClientRect();
     this.out = from ? this.sample(from, box, rtl) : [];
@@ -85,7 +111,12 @@ export class SmokeText {
     }
     // Smoke puffs over the word area.
     const src = from ? this.textRect(from, box) : target;
-    const area = { x: Math.min(src.x, target.x), w: Math.max(src.w, target.w), y: src.y, h: src.h };
+    const area = {
+      x: Math.min(src.x, target.x),
+      w: Math.max(src.w, target.w),
+      y: src.y,
+      h: src.h,
+    };
     this.puffs = Array.from({ length: 18 }, (_, k) => ({
       x: area.x + Math.random() * area.w,
       y: area.y + area.h * (0.2 + Math.random() * 0.7),
@@ -194,7 +225,12 @@ export class SmokeText {
     const range = document.createRange();
     range.selectNodeContents(el);
     const r = range.getBoundingClientRect();
-    return { x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height };
+    return {
+      x: r.left - box.left,
+      y: r.top - box.top,
+      w: r.width,
+      h: r.height,
+    };
   }
 
   /** Draw the word off-screen with the page's font and turn its ink into grains. */
@@ -209,13 +245,19 @@ export class SmokeText {
     const g = off.getContext("2d", { willReadFrequently: true })!;
     g.scale(s, s);
     g.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-    if ("letterSpacing" in g) (g as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = cs.letterSpacing;
+    if ("letterSpacing" in g)
+      (
+        g as CanvasRenderingContext2D & { letterSpacing: string }
+      ).letterSpacing = cs.letterSpacing;
     g.direction = rtl ? "rtl" : "ltr";
     g.textAlign = rtl ? "right" : "left";
     g.textBaseline = "alphabetic";
     const m = g.measureText(el.textContent ?? "");
     // CSS centres the font's content area (ascent + descent) in the line box; match that.
-    const y = pad + (rect.h - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent;
+    const y =
+      pad +
+      (rect.h - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 +
+      m.fontBoundingBoxAscent;
     g.fillStyle = "#fff";
     g.fillText(el.textContent ?? "", rtl ? pad + rect.w : pad, y);
 
@@ -234,7 +276,14 @@ export class SmokeText {
         const hy = rect.y - pad + py / s;
         const along = clamp01((hx - rect.x) / Math.max(rect.w, 1));
         grains.push({
-          x: hx, y: hy, vx: 0, vy: 0, hx, hy, sx: hx, sy: hy,
+          x: hx,
+          y: hy,
+          vx: 0,
+          vy: 0,
+          hx,
+          hy,
+          sx: hx,
+          sy: hy,
           delay: (rtl ? 1 - along : along) * SWEEP + Math.random() * 0.06,
           seed: Math.random() * 10,
           smoke: Math.random() < 0.5 ? 0 : 1,

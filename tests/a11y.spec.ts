@@ -19,7 +19,10 @@ for (const path of PUBLIC_PATHS) {
       const context = await browser.newContext({ reducedMotion: "reduce" });
       const page = await context.newPage();
       await page.goto(`/${lang}${path}`);
-      await page.waitForTimeout(500);
+      // Wait until the hero has hydrated (it marks the look it isn't showing as aria-hidden),
+      // rather than a fixed time: under parallel test load the page can take longer.
+      await page.locator("[data-mode]").first().waitFor({ state: "attached" });
+      await page.waitForTimeout(300);
       // aria-hidden elements are deliberate alternates (e.g. the wizard image before it's revealed).
       const hidden = await page.$$eval("h1, h2, h3, p, a, img", (els) =>
         els

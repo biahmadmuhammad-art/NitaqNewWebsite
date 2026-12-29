@@ -138,8 +138,17 @@ const FRAG = {
     }`,
 };
 
-type Program = { prog: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
-type FBO = { tex: WebGLTexture; fb: WebGLFramebuffer; w: number; h: number; texel: [number, number] };
+type Program = {
+  prog: WebGLProgram;
+  u: Record<string, WebGLUniformLocation | null>;
+};
+type FBO = {
+  tex: WebGLTexture;
+  fb: WebGLFramebuffer;
+  w: number;
+  h: number;
+  texel: [number, number];
+};
 type Double = { read: FBO; write: FBO; swap(): void };
 
 const VIOLET = [0.647, 0.58, 1.0]; // --color-violet-glow
@@ -168,30 +177,69 @@ export class FluidSmoke {
   private onReveal: (() => void) | null = null;
   private sized = "";
 
-  constructor(private canvas: HTMLCanvasElement, private dyeRes: number, allowSoftware = false) {
-    const opts = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false };
-    const gl2 = canvas.getContext("webgl2", opts) as WebGL2RenderingContext | null;
-    const gl: WebGLRenderingContext | WebGL2RenderingContext | null = gl2 ?? (canvas.getContext("webgl", opts) as WebGLRenderingContext | null);
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private dyeRes: number,
+    allowSoftware = false,
+  ) {
+    const opts = {
+      alpha: true,
+      premultipliedAlpha: true,
+      antialias: false,
+      depth: false,
+      stencil: false,
+    };
+    const gl2 = canvas.getContext(
+      "webgl2",
+      opts,
+    ) as WebGL2RenderingContext | null;
+    const gl: WebGLRenderingContext | WebGL2RenderingContext | null =
+      gl2 ?? (canvas.getContext("webgl", opts) as WebGLRenderingContext | null);
     if (!gl) throw new Error("no webgl");
     this.gl = gl;
 
     const info = gl.getExtension("WEBGL_debug_renderer_info");
-    const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
-    if (!allowSoftware && /swiftshader|llvmpipe|software|basic render/i.test(renderer)) throw new Error("software webgl");
+    const renderer = info
+      ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
+      : "";
+    if (
+      !allowSoftware &&
+      /swiftshader|llvmpipe|software|basic render/i.test(renderer)
+    )
+      throw new Error("software webgl");
 
     if (gl2) {
-      if (!gl2.getExtension("EXT_color_buffer_float") && !gl2.getExtension("EXT_color_buffer_half_float")) throw new Error("no float fbo");
-      this.half = { internal: gl2.RGBA16F, format: gl2.RGBA, type: gl2.HALF_FLOAT };
+      if (
+        !gl2.getExtension("EXT_color_buffer_float") &&
+        !gl2.getExtension("EXT_color_buffer_half_float")
+      )
+        throw new Error("no float fbo");
+      this.half = {
+        internal: gl2.RGBA16F,
+        format: gl2.RGBA,
+        type: gl2.HALF_FLOAT,
+      };
     } else {
       const hf = gl.getExtension("OES_texture_half_float");
-      if (!hf || !gl.getExtension("OES_texture_half_float_linear")) throw new Error("no half float");
-      this.half = { internal: gl.RGBA, format: gl.RGBA, type: hf.HALF_FLOAT_OES };
+      if (!hf || !gl.getExtension("OES_texture_half_float_linear"))
+        throw new Error("no half float");
+      this.half = {
+        internal: gl.RGBA,
+        format: gl.RGBA,
+        type: hf.HALF_FLOAT_OES,
+      };
     }
 
     const buf = gl.createBuffer()!;
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    this.p = Object.fromEntries(Object.entries(FRAG).map(([k, src]) => [k, this.program(src)])) as Record<keyof typeof FRAG, Program>;
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+      gl.STATIC_DRAW,
+    );
+    this.p = Object.fromEntries(
+      Object.entries(FRAG).map(([k, src]) => [k, this.program(src)]),
+    ) as Record<keyof typeof FRAG, Program>;
 
     const maskTexture = () => {
       const tex = gl.createTexture()!;
@@ -208,15 +256,32 @@ export class FluidSmoke {
     this.resize();
     // Probe: the half-float target must actually be renderable here.
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.dye.read.fb);
-    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error("fbo incomplete");
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE)
+      throw new Error("fbo incomplete");
   }
 
   get busy() {
     return this.running;
   }
 
+  /** Gives the context back to the browser (see whileNear). */
+  destroy() {
+    // mid-swap: let the incoming words show now, or they'd stay hidden
+    if (this.running && !this.revealed) this.onReveal?.();
+    this.running = false;
+    this.onReveal = null;
+    if (!this.gl.isContextLost())
+      this.gl.getExtension("WEBGL_lose_context")?.loseContext();
+  }
+
   /** `from` goes up in smoke, `to` forms out of it; `onReveal` fires when `to`'s letters are whole. */
-  swap(from: HTMLElement, to: HTMLElement, rtl: boolean, onHide: () => void, onReveal: () => void) {
+  swap(
+    from: HTMLElement,
+    to: HTMLElement,
+    rtl: boolean,
+    onHide: () => void,
+    onReveal: () => void,
+  ) {
     this.resize();
     const gl = this.gl;
     this.uploadMask(from, rtl, this.maskTex);
@@ -228,30 +293,48 @@ export class FluidSmoke {
       this.clearFbo(f.write);
     }
     const seed = (this.seed = Math.random() * 100);
-    this.run(this.p.injectDye, this.dye.write, { uTarget: this.dye.read, uMask: this.maskTex }, (u) => {
-      gl.uniform3fv(u.uA, VIOLET);
-      gl.uniform3fv(u.uB, LIME);
-      gl.uniform1f(u.uSeed, seed);
-      gl.uniform1f(u.uAmount, 1.25);
-      gl.uniform1f(u.uWhite, 0.25);
-      gl.uniform1f(u.uWisp, 0);
-    });
+    this.run(
+      this.p.injectDye,
+      this.dye.write,
+      { uTarget: this.dye.read, uMask: this.maskTex },
+      (u) => {
+        gl.uniform3fv(u.uA, VIOLET);
+        gl.uniform3fv(u.uB, LIME);
+        gl.uniform1f(u.uSeed, seed);
+        gl.uniform1f(u.uAmount, 1.25);
+        gl.uniform1f(u.uWhite, 0.25);
+        gl.uniform1f(u.uWisp, 0);
+      },
+    );
     this.dye.swap();
-    this.run(this.p.injectDye, this.dye.write, { uTarget: this.dye.read, uMask: this.maskTexB }, (u) => {
-      gl.uniform3fv(u.uA, VIOLET);
-      gl.uniform3fv(u.uB, LIME);
-      gl.uniform1f(u.uSeed, seed + 31);
-      gl.uniform1f(u.uAmount, 0.55);
-      gl.uniform1f(u.uWhite, 0);
-      gl.uniform1f(u.uWisp, 0);
-    });
+    this.run(
+      this.p.injectDye,
+      this.dye.write,
+      { uTarget: this.dye.read, uMask: this.maskTexB },
+      (u) => {
+        gl.uniform3fv(u.uA, VIOLET);
+        gl.uniform3fv(u.uB, LIME);
+        gl.uniform1f(u.uSeed, seed + 31);
+        gl.uniform1f(u.uAmount, 0.55);
+        gl.uniform1f(u.uWhite, 0);
+        gl.uniform1f(u.uWisp, 0);
+      },
+    );
     this.dye.swap();
-    for (const [mask, up, side] of [[this.maskTex, 55, 90], [this.maskTexB, 35, 110]] as const) {
-      this.run(this.p.injectVel, this.vel.write, { uTarget: this.vel.read, uMask: mask }, (u) => {
-        gl.uniform1f(u.uSeed, seed + up);
-        gl.uniform1f(u.uUp, up);
-        gl.uniform1f(u.uSide, side);
-      });
+    for (const [mask, up, side] of [
+      [this.maskTex, 55, 90],
+      [this.maskTexB, 35, 110],
+    ] as const) {
+      this.run(
+        this.p.injectVel,
+        this.vel.write,
+        { uTarget: this.vel.read, uMask: mask },
+        (u) => {
+          gl.uniform1f(u.uSeed, seed + up);
+          gl.uniform1f(u.uUp, up);
+          gl.uniform1f(u.uSide, side);
+        },
+      );
       this.vel.swap();
     }
 
@@ -270,55 +353,92 @@ export class FluidSmoke {
     const t = this.t;
     const vel = this.vel;
 
-    this.run(this.p.buoyancy, vel.write, { uVelocity: vel.read, uDye: this.dye.read }, (u) => {
-      gl.uniform1f(u.uLift, t < 0.9 ? 70 : 35);
-      gl.uniform1f(u.dt, dt);
-    });
+    this.run(
+      this.p.buoyancy,
+      vel.write,
+      { uVelocity: vel.read, uDye: this.dye.read },
+      (u) => {
+        gl.uniform1f(u.uLift, t < 0.9 ? 70 : 35);
+        gl.uniform1f(u.dt, dt);
+      },
+    );
     vel.swap();
     this.run(this.p.curl, this.curlFbo, { uVelocity: vel.read });
-    this.run(this.p.vorticity, vel.write, { uVelocity: vel.read, uCurl: this.curlFbo }, (u) => {
-      gl.uniform1f(u.curl, 28);
-      gl.uniform1f(u.dt, dt);
-    });
+    this.run(
+      this.p.vorticity,
+      vel.write,
+      { uVelocity: vel.read, uCurl: this.curlFbo },
+      (u) => {
+        gl.uniform1f(u.curl, 28);
+        gl.uniform1f(u.dt, dt);
+      },
+    );
     vel.swap();
     this.run(this.p.divergence, this.div, { uVelocity: vel.read });
-    this.run(this.p.clear, this.pres.write, { uTexture: this.pres.read }, (u) => gl.uniform1f(u.value, 0.8));
+    this.run(this.p.clear, this.pres.write, { uTexture: this.pres.read }, (u) =>
+      gl.uniform1f(u.value, 0.8),
+    );
     this.pres.swap();
     for (let i = 0; i < 18; i++) {
-      this.run(this.p.pressure, this.pres.write, { uPressure: this.pres.read, uDivergence: this.div });
+      this.run(this.p.pressure, this.pres.write, {
+        uPressure: this.pres.read,
+        uDivergence: this.div,
+      });
       this.pres.swap();
     }
-    this.run(this.p.gradient, vel.write, { uPressure: this.pres.read, uVelocity: vel.read });
-    vel.swap();
-    this.run(this.p.advection, vel.write, { uVelocity: vel.read, uSource: vel.read }, (u) => {
-      gl.uniform2fv(u.velTexel, vel.read.texel);
-      gl.uniform1f(u.dt, dt);
-      gl.uniform1f(u.dissipation, 0.25);
+    this.run(this.p.gradient, vel.write, {
+      uPressure: this.pres.read,
+      uVelocity: vel.read,
     });
     vel.swap();
-    this.run(this.p.advection, this.dye.write, { uVelocity: vel.read, uSource: this.dye.read }, (u) => {
-      gl.uniform2fv(u.velTexel, vel.read.texel);
-      gl.uniform1f(u.dt, dt);
-      gl.uniform1f(u.dissipation, t < 0.8 ? 0.3 : 1.3); // hold the cover, then thin out
-    });
+    this.run(
+      this.p.advection,
+      vel.write,
+      { uVelocity: vel.read, uSource: vel.read },
+      (u) => {
+        gl.uniform2fv(u.velTexel, vel.read.texel);
+        gl.uniform1f(u.dt, dt);
+        gl.uniform1f(u.dissipation, 0.25);
+      },
+    );
+    vel.swap();
+    this.run(
+      this.p.advection,
+      this.dye.write,
+      { uVelocity: vel.read, uSource: this.dye.read },
+      (u) => {
+        gl.uniform2fv(u.velTexel, vel.read.texel);
+        gl.uniform1f(u.dt, dt);
+        gl.uniform1f(u.dissipation, t < 0.8 ? 0.3 : 1.3); // hold the cover, then thin out
+      },
+    );
     this.dye.swap();
 
     // To screen.
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     const fade = 1 - Math.max(0, (t - (this.duration - 0.5)) / 0.5);
-    const reveal = Math.min(1, Math.max(0, (t - this.revealStart) / (this.revealEnd - this.revealStart)));
+    const reveal = Math.min(
+      1,
+      Math.max(0, (t - this.revealStart) / (this.revealEnd - this.revealStart)),
+    );
     // The DOM text (same pixels) fades in first; only once it's opaque does the canvas word go,
     // so the handover never dims.
-    const wordFade = 1 - Math.min(1, Math.max(0, (t - this.revealAt - 0.5) / 0.15));
-    this.run(this.p.display, null, { uTexture: this.dye.read, uMaskB: this.maskTexB }, (u) => {
-      gl.uniform1f(u.uFade, fade);
-      gl.uniform1f(u.uWordFade, wordFade);
-      gl.uniform1f(u.uReveal, reveal);
-      gl.uniform1f(u.uTime, t);
-      gl.uniform4fv(u.uBoxB, this.boxB);
-      gl.uniform1f(u.uSeed, this.seed);
-    });
+    const wordFade =
+      1 - Math.min(1, Math.max(0, (t - this.revealAt - 0.5) / 0.15));
+    this.run(
+      this.p.display,
+      null,
+      { uTexture: this.dye.read, uMaskB: this.maskTexB },
+      (u) => {
+        gl.uniform1f(u.uFade, fade);
+        gl.uniform1f(u.uWordFade, wordFade);
+        gl.uniform1f(u.uReveal, reveal);
+        gl.uniform1f(u.uTime, t);
+        gl.uniform4fv(u.uBoxB, this.boxB);
+        gl.uniform1f(u.uSeed, this.seed);
+      },
+    );
 
     if (!this.revealed && t >= this.revealAt) {
       this.revealed = true;
@@ -335,36 +455,60 @@ export class FluidSmoke {
 
   /** Rasterise a word (page font, same framing as the canvas) into a mask texture; returns its
    *  box in uv space (y up, as the shaders see it). */
-  private uploadMask(el: HTMLElement, rtl: boolean, tex: WebGLTexture): [number, number, number, number] {
+  // The word's letters as a mask. A word that wraps over lines is marked up as parts ([data-w]);
+  // each part is drawn at its own place.
+  private uploadMask(
+    el: HTMLElement,
+    rtl: boolean,
+    tex: WebGLTexture,
+  ): [number, number, number, number] {
     const gl = this.gl;
     const box = this.canvas.getBoundingClientRect();
     const mask = document.createElement("canvas");
     mask.width = this.dye.read.w;
     mask.height = this.dye.read.h;
     const g = mask.getContext("2d")!;
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    const r = range.getBoundingClientRect();
     const cs = getComputedStyle(el);
     g.scale(mask.width / box.width, mask.height / box.height);
     g.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-    if ("letterSpacing" in g) (g as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = cs.letterSpacing;
+    if ("letterSpacing" in g)
+      (
+        g as CanvasRenderingContext2D & { letterSpacing: string }
+      ).letterSpacing = cs.letterSpacing;
     g.direction = rtl ? "rtl" : "ltr";
     g.textAlign = rtl ? "right" : "left";
-    const text = el.textContent ?? "";
-    const m = g.measureText(text);
-    // CSS centres the font's content area (ascent + descent) in the line box; match that.
-    const contentH = m.fontBoundingBoxAscent + m.fontBoundingBoxDescent;
-    const baseline = r.top - box.top + (r.height - contentH) / 2 + m.fontBoundingBoxAscent;
     g.fillStyle = "#fff";
-    g.fillText(text, (rtl ? r.right : r.left) - box.left, baseline);
+    const parts = el.querySelectorAll<HTMLElement>("[data-w]");
+    let left = Infinity,
+      right = -Infinity,
+      top = Infinity,
+      bottom = -Infinity;
+    for (const part of parts.length ? Array.from(parts) : [el]) {
+      const range = document.createRange();
+      range.selectNodeContents(part);
+      const r = range.getBoundingClientRect();
+      const text = part.textContent ?? "";
+      const m = g.measureText(text);
+      // CSS centres the font's content area (ascent + descent) in the line box; match that.
+      const contentH = m.fontBoundingBoxAscent + m.fontBoundingBoxDescent;
+      const baseline =
+        r.top - box.top + (r.height - contentH) / 2 + m.fontBoundingBoxAscent;
+      g.fillText(text, (rtl ? r.right : r.left) - box.left, baseline);
+      left = Math.min(left, r.left - box.left);
+      right = Math.max(right, r.right - box.left);
+      top = Math.min(top, baseline - m.actualBoundingBoxAscent); // ink box, CSS px within the canvas
+      bottom = Math.max(bottom, baseline + m.actualBoundingBoxDescent);
+    }
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mask);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    const top = baseline - m.actualBoundingBoxAscent; // ink box, CSS px within the canvas
-    const bottom = baseline + m.actualBoundingBoxDescent;
-    return [(r.left - box.left) / box.width, 1 - bottom / box.height, (r.right - box.left) / box.width, 1 - top / box.height];
+    return [
+      left / box.width,
+      1 - bottom / box.height,
+      right / box.width,
+      1 - top / box.height,
+    ];
   }
 
   private resize() {
@@ -377,7 +521,10 @@ export class FluidSmoke {
     this.canvas.width = cw;
     this.canvas.height = ch;
     const aspect = cw / ch;
-    const res = (short: number) => (aspect >= 1 ? [Math.round(short * aspect), short] : [short, Math.round(short / aspect)]);
+    const res = (short: number) =>
+      aspect >= 1
+        ? [Math.round(short * aspect), short]
+        : [short, Math.round(short / aspect)];
     const [sw, sh] = res(128);
     const [dw, dh] = res(this.dyeRes);
     this.vel = this.double(sw, sh);
@@ -393,7 +540,8 @@ export class FluidSmoke {
       const s = gl.createShader(type)!;
       gl.shaderSource(s, src);
       gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? "shader");
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+        throw new Error(gl.getShaderInfoLog(s) ?? "shader");
       return s;
     };
     const prog = gl.createProgram()!;
@@ -401,7 +549,8 @@ export class FluidSmoke {
     gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, frag));
     gl.bindAttribLocation(prog, 0, "aPos");
     gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? "link");
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS))
+      throw new Error(gl.getProgramInfoLog(prog) ?? "link");
     const u: Record<string, WebGLUniformLocation | null> = {};
     const n = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS) as number;
     for (let i = 0; i < n; i++) {
@@ -419,10 +568,26 @@ export class FluidSmoke {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, this.half.internal, w, h, 0, this.half.format, this.half.type, null);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      this.half.internal,
+      w,
+      h,
+      0,
+      this.half.format,
+      this.half.type,
+      null,
+    );
     const fb = gl.createFramebuffer()!;
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    gl.framebufferTexture2D(
+      gl.FRAMEBUFFER,
+      gl.COLOR_ATTACHMENT0,
+      gl.TEXTURE_2D,
+      tex,
+      0,
+    );
     return { tex, fb, w, h, texel: [1 / w, 1 / h] };
   }
 
@@ -446,12 +611,19 @@ export class FluidSmoke {
   }
 
   /** Draw a full-screen pass of `p` into `target` (null = canvas), binding textures by name. */
-  private run(p: Program, target: FBO | null, textures: Record<string, FBO | WebGLTexture>, set?: (u: Program["u"]) => void) {
+  private run(
+    p: Program,
+    target: FBO | null,
+    textures: Record<string, FBO | WebGLTexture>,
+    set?: (u: Program["u"]) => void,
+  ) {
     const gl = this.gl;
     gl.useProgram(p.prog);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    const texel = target ? target.texel : ([1 / this.canvas.width, 1 / this.canvas.height] as [number, number]);
+    const texel = target
+      ? target.texel
+      : ([1 / this.canvas.width, 1 / this.canvas.height] as [number, number]);
     gl.uniform2fv(p.u.texelSize, texel);
     let unit = 0;
     for (const [name, t] of Object.entries(textures)) {

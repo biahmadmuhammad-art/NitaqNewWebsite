@@ -1,0 +1,45 @@
+/* The intro overlay: only when the layout's inline script said to play it (html[data-intro]). */
+.intro {
+  --hole: 0vmax; /* the opening circle that lets the site through, from the logo's ring */
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  place-items: center;
+  background:
+    radial-gradient(
+      40% 40% at 50% 50%,
+      color-mix(in oklab, var(--color-purple) 30%, transparent),
+      transparent 70%
+    ),
+    #07060d;
+  -webkit-mask-image: radial-gradient(
+    circle at 50% 50%,
+    transparent var(--hole),
+    #000 calc(var(--hole) + 0.5vmax)
+  );
+  mask-image: radial-gradient(
+    circle at 50% 50%,
+    transparent var(--hole),
+    #000 calc(var(--hole) + 0.5vmax)
+  );
+}
+:global(html[data-intro="play"]) .intro {
+  display: grid;
+}
+:global(html[data-intro="play"]) {
+  overflow: hidden;
+}
+.logo {
+  inline-size: min(38vw, 190px); /* small and quiet */
+  block-size: auto;
+  overflow: visible;
+  filter: drop-shadow(
+    0 0 14px color-mix(in oklab, var(--color-lime) 30%, transparent)
+  );
+}
+.logo [data-dot],
+.logo [data-spark] {
+  transform-box: fill-box;
+  transform-origin: center;
+}

@@ -17,7 +17,8 @@ test.describe("both languages render", () => {
 
   test("language switcher keeps the path and remembers the choice", async ({ page, context }) => {
     await page.goto("/en");
-    await page.getByRole("link", { name: /switch language/i }).click();
+    // the switcher at the top (the footer has one too)
+    await page.getByRole("link", { name: /switch language/i }).first().click();
     await expect(page).toHaveURL(/\/ar$/);
     const cookie = (await context.cookies()).find((c) => c.name === "NITAQ_LOCALE");
     expect(cookie?.value).toBe("ar");

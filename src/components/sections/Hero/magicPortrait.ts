@@ -27,7 +27,6 @@ uniform float uProgress;
 uniform float uTime;
 uniform float uAspect;
 uniform vec3 uGlow;
-uniform float uCharge;
 varying vec2 vUv;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -66,7 +65,7 @@ void main() {
   b.rgb *= 1.0 - scorch * 0.7;
   // Behind it the new look is still charged: overexposed, lime cooling to violet.
   float charge = exp(-max(edge, 0.0) * 16.0) * mask * gate;
-  w.rgb += w.a * charge * mix(uGlow, vec3(0.62, 0.55, 1.0), smoothstep(0.0, 0.1, edge)) * 0.6 * uCharge;
+  w.rgb += w.a * charge * mix(uGlow, vec3(0.62, 0.55, 1.0), smoothstep(0.0, 0.1, edge)) * 0.6;
   vec4 col = mix(b, w, mask);
 
   float body = mix(0.12, 1.0, max(b.a, w.a)); // the rim lives mostly on the figure
@@ -94,13 +93,19 @@ void main() {
   gl_FragColor = vec4(col.rgb + glow, max(col.a, glowA * 0.85));
 }`;
 
-export type PortraitUrls = { base: string; wizard: string; depthBase: string; depthWizard: string };
+export type PortraitUrls = {
+  base: string;
+  wizard: string;
+  depthBase: string;
+  depthWizard: string;
+};
 
 function loadImage(src: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
     img.decoding = "async";
-    img.onload = () => resolve(img);
+    // decoded off the main thread before it's used; otherwise drawImage decodes it mid-scroll
+    img.onload = () => img.decode().then(() => resolve(img), () => resolve(img));
     img.onerror = () => reject(new Error(`Failed to load ${src}`));
     img.src = src;
   });
@@ -109,14 +114,6 @@ function loadImage(src: string) {
 export class MagicPortrait {
   progress = 0;
   origin: [number, number] = [0.5, 0.55];
-  /** How hard the freshly revealed image glows (1 = the hero's dark portraits; light screenshots want less). */
-  charge = 1;
-  /**
-   * null (the hero): the images already have the canvas's proportions and fill it.
-   * A number (0–1): crop the images to fill the canvas, like object-fit: cover, keeping this point
-   * of their width (or height) in view — for screenshots shown in a differently shaped card.
-   */
-  cover: number | null = null;
 
   private gl: WebGLRenderingContext;
   private program: WebGLProgram;
@@ -151,8 +148,13 @@ export class MagicPortrait {
     // failIfMajorPerformanceCaveat doesn't catch every software renderer (headless Chrome's
     // SwiftShader slips through), so check the renderer's name too.
     const info = gl.getExtension("WEBGL_debug_renderer_info");
-    const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
-    if (!allowSoftware && /swiftshader|llvmpipe|software|basic render/i.test(renderer)) {
+    const renderer = info
+      ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
+      : "";
+    if (
+      !allowSoftware &&
+      /swiftshader|llvmpipe|software|basic render/i.test(renderer)
+    ) {
       gl.getExtension("WEBGL_lose_context")?.loseContext();
       throw new Error(`Software WebGL (${renderer})`);
     }
@@ -162,25 +164,41 @@ export class MagicPortrait {
       const s = gl.createShader(type)!;
       gl.shaderSource(s, src);
       gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? "shader");
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+        throw new Error(gl.getShaderInfoLog(s) ?? "shader");
       return s;
     };
     const program = gl.createProgram()!;
     gl.attachShader(program, compile(gl.VERTEX_SHADER, VERT));
     gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAG));
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? "link");
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+      throw new Error(gl.getProgramInfoLog(program) ?? "link");
     this.program = program;
     gl.useProgram(program);
 
     this.buffer = gl.createBuffer()!;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+      gl.STATIC_DRAW,
+    );
     const aPos = gl.getAttribLocation(program, "aPos");
     gl.enableVertexAttribArray(aPos);
     gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
-    for (const name of ["uBase", "uWizard", "uDepthB", "uDepthW", "uOrigin", "uProgress", "uTime", "uAspect", "uGlow", "uCharge"]) {
+    for (const name of [
+      "uBase",
+      "uWizard",
+      "uDepthB",
+      "uDepthW",
+      "uOrigin",
+      "uProgress",
+      "uTime",
+      "uAspect",
+      "uGlow",
+    ]) {
       this.uniforms[name] = gl.getUniformLocation(program, name);
     }
     // Brand lime (#D4E160).
@@ -199,7 +217,9 @@ export class MagicPortrait {
   };
 
   async load(urls: PortraitUrls) {
-    const images = await Promise.all([urls.base, urls.wizard, urls.depthBase, urls.depthWizard].map(loadImage));
+    const images = await Promise.all(
+      [urls.base, urls.wizard, urls.depthBase, urls.depthWizard].map(loadImage),
+    );
     if (this.destroyed) return;
     const gl = this.gl;
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
@@ -212,12 +232,22 @@ export class MagicPortrait {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      if (unit > 1) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); // depth: smooth, any size
+      if (unit > 1)
+        gl.texImage2D(
+          gl.TEXTURE_2D,
+          0,
+          gl.RGBA,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          img,
+        ); // depth: smooth, any size
       this.textures.push(tex);
     });
     this.colorSources = images.slice(0, 2);
     this.uploadColor();
-    ["uBase", "uWizard", "uDepthB", "uDepthW"].forEach((name, unit) => gl.uniform1i(this.uniforms[name], unit));
+    ["uBase", "uWizard", "uDepthB", "uDepthW"].forEach((name, unit) =>
+      gl.uniform1i(this.uniforms[name], unit),
+    );
   }
 
   // The portraits go to the GPU already scaled to the canvas's exact pixel size, by the browser's
@@ -234,15 +264,17 @@ export class MagicPortrait {
     g.imageSmoothingQuality = "high";
     this.colorSources.forEach((img, unit) => {
       g.clearRect(0, 0, width, height);
-      if (this.cover === null) g.drawImage(img, 0, 0, width, height);
-      else {
-        const iw = img.naturalWidth, ih = img.naturalHeight, ca = width / height;
-        const [sw, sh] = iw / ih > ca ? [ih * ca, ih] : [iw, iw / ca];
-        g.drawImage(img, (iw - sw) * this.cover, (ih - sh) * this.cover, sw, sh, 0, 0, width, height);
-      }
+      g.drawImage(img, 0, 0, width, height);
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, this.textures[unit]);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.scratch);
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RGBA,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        this.scratch,
+      );
     });
   }
 
@@ -267,9 +299,11 @@ export class MagicPortrait {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform1f(u.uProgress, this.progress);
-    gl.uniform1f(u.uCharge, this.charge);
     gl.uniform1f(u.uTime, this.time);
-    gl.uniform1f(u.uAspect, this.canvas.width / Math.max(this.canvas.height, 1));
+    gl.uniform1f(
+      u.uAspect,
+      this.canvas.width / Math.max(this.canvas.height, 1),
+    );
     gl.uniform2f(u.uOrigin, this.origin[0], this.origin[1]);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }

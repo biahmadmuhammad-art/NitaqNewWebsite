@@ -62,10 +62,11 @@ export type ServicesContent = {
 export type WorkId = "nilewave" | "qasr" | "orbita" | "sandline";
 
 /** A case study. Images live in /public/work as <id>-before.webp / <id>-after.webp. */
+/** A case study. Its full-length page screenshot lives at /public/work/<id>-site.webp. */
 export type WorkItem = {
   id: WorkId;
   client: string;
-  /** Which part of the screenshot stays in view when a card crops it (0 = left, 1 = right). */
+  /** Which part of the page's width stays in view when the card zooms in (0 = left, 1 = right). */
   focus: number;
   title: string;
   year: string;
@@ -74,20 +75,15 @@ export type WorkItem = {
   metric: string;
   metricLabel: string;
   alt: string;
-  beforeAlt: string;
 };
 
 export type WorkContent = {
   eyebrow: string;
   title: string;
   intro: string;
-  /** How to see a project's old site: hover (mouse) or tap (touch). Projects transform on their own. */
+  /** How to look inside a project: hover (mouse) or tap (touch). */
   hoverHint: string;
   autoHint: string;
-  before: string;
-  after: string;
-  /** "Show {client} before the redesign" — the frame is a toggle button for keyboards. */
-  toggleLabel: string;
   items: WorkItem[];
 };
 
@@ -106,7 +102,75 @@ export type WhyContent = {
   cta: { title: string; text: string; button: string; href: string };
 };
 
-export type HomeContent = { hero: HeroContent; logos: LogosContent; services: ServicesContent; work: WorkContent; why: WhyContent };
+export type ProcessStep = { title: string; text: string };
+
+export type ProcessContent = {
+  /** The big word the steps scroll over. */
+  title: string;
+  /** Each card's small label; {n} is the step number, e.g. "( {n}. - Step )". */
+  stepLabel: string;
+  steps: ProcessStep[];
+};
+
+export type Testimonial = { quote: string; name: string; role: string; client: string };
+
+export type TestimonialsContent = {
+  eyebrow: string;
+  title: string;
+  prev: string;
+  next: string;
+  items: Testimonial[];
+};
+
+export type TeamMember = { id: CharacterId; name: string; role: string; wizardRole: string; bio: string };
+export type TeamContent = { eyebrow: string; title: string; intro: string; hoverHint: string; tapHint: string; members: TeamMember[] };
+
+export type Insight = { title: string; excerpt: string; category: string; date: string; minutes: number; icon: ServiceId };
+export type InsightsContent = { eyebrow: string; title: string; minutesLabel: string; soon: string; items: Insight[] };
+
+export type FaqItem = { q: string; a: string };
+export type FaqContent = { eyebrow: string; title: string; intro: string; items: FaqItem[] };
+
+export type ContactContent = {
+  eyebrow: string;
+  title: string;
+  text: string;
+  whatsappLabel: string;
+  /** International format, digits only (wa.me link). */
+  whatsapp: string;
+  whatsappMessage: string;
+  emailLabel: string;
+  email: string;
+  nav: { label: string; href: string }[];
+  socialLabel: string;
+  socials: { name: string; href: string }[];
+  rights: string;
+  backToTop: string;
+  /** The footer's column headings, and its closing line. */
+  footer: { studio: string; services: string; follow: string; contact: string; made: string };
+};
+
+/** "The potion": the visitor picks a wish, the potion brews, and its formula (the services) appears. */
+export type Wish = { wish: string; spell: ServiceId[]; answer: string };
+export type MindContent = { eyebrow: string; title: string; subtitle: string; prompt: string; spellLabel: string; cta: string; wishes: Wish[] };
+
+export type MenuContent = { open: string; close: string; cta: string; label: string; links: { label: string; href: string }[] };
+
+export type HomeContent = {
+  hero: HeroContent;
+  logos: LogosContent;
+  services: ServicesContent;
+  work: WorkContent;
+  why: WhyContent;
+  process: ProcessContent;
+  testimonials: TestimonialsContent;
+  team: TeamContent;
+  insights: InsightsContent;
+  faq: FaqContent;
+  contact: ContactContent;
+  menu: MenuContent;
+  mind: MindContent;
+};
 
 // Placeholder brands (invented names) until the real client logos arrive.
 const PLACEHOLDER_LOGOS: ClientLogo[] = [
@@ -153,19 +217,16 @@ export const homeContent: Record<Locale, HomeContent> = {
     },
     work: {
       eyebrow: "Selected work",
-      title: "Before the spell, and after",
-      intro: "What our clients had when they came to us, and what they left with.",
-      hoverHint: "Hover a project to see it before the spell",
-      autoHint: "Tap a project to see it before the spell",
-      before: "Before",
-      after: "After",
-      toggleLabel: "Show {client} before and after the redesign",
+      title: "Spells we've cast",
+      intro: "Brands we've worked our craft on. Look inside each one.",
+      hoverHint: "Hover a project to look inside",
+      autoHint: "Tap a project to look inside",
       // PLACEHOLDER case studies: invented brands, screenshots and numbers. Replace with real work.
       items: [
-        { id: "nilewave", client: "Nilewave", focus: 1, title: "A skincare brand that finally sells online", year: "2025", services: ["design", "development", "seo"], metric: "+184%", metricLabel: "online sales in six months", alt: "Nilewave's new website: a calm sand-and-teal skincare store", beforeAlt: "Nilewave's old website: a grey page with a placeholder banner" },
-        { id: "qasr", client: "Qasr", focus: 1, title: "A launch that filled the sales calendar", year: "2025", services: ["design", "development", "video"], metric: "3.2×", metricLabel: "qualified leads per month", alt: "Qasr's new website: a dark green and gold residential launch page", beforeAlt: "Qasr's old website: a grey page with a placeholder banner" },
-        { id: "orbita", client: "Orbita", focus: 0.95, title: "An app launch people actually downloaded", year: "2024", services: ["performance", "video", "social"], metric: "−38%", metricLabel: "cost per install", alt: "Orbita's new website: a navy fintech landing page with the app on a phone", beforeAlt: "Orbita's old website: a grey page with a placeholder banner" },
-        { id: "sandline", client: "Sandline", focus: 0.7, title: "Three restaurants, one voice", year: "2024", services: ["social", "content", "design"], metric: "1.4M", metricLabel: "people reached in 90 days", alt: "Sandline's new website: a terracotta restaurant page with plates of food", beforeAlt: "Sandline's old website: a grey page with a placeholder banner" },
+        { id: "nilewave", client: "Nilewave", focus: 0.35, title: "A skincare brand that finally sells online", year: "2025", services: ["design", "development", "seo"], metric: "+184%", metricLabel: "online sales in six months", alt: "Nilewave's website: a calm sand-and-teal skincare store" },
+        { id: "qasr", client: "Qasr", focus: 0.35, title: "A launch that filled the sales calendar", year: "2025", services: ["design", "development", "video"], metric: "3.2×", metricLabel: "qualified leads per month", alt: "Qasr's website: a dark green and gold residential launch page" },
+        { id: "orbita", client: "Orbita", focus: 0.35, title: "An app launch people actually downloaded", year: "2024", services: ["performance", "video", "social"], metric: "−38%", metricLabel: "cost per install", alt: "Orbita's website: a navy fintech landing page with the app on a phone" },
+        { id: "sandline", client: "Sandline", focus: 0.35, title: "Three restaurants, one voice", year: "2024", services: ["social", "content", "design"], metric: "1.4M", metricLabel: "people reached in 90 days", alt: "Sandline's website: a terracotta restaurant page with plates of food" },
       ],
     },
     why: {
@@ -187,6 +248,123 @@ export const homeContent: Record<Locale, HomeContent> = {
       ],
       // href: the contact section, once it exists.
       cta: { title: "Your brand, after the spell", text: "Tell us where you are today, and we'll show you what it could become.", button: "Start a project", href: "#contact" },
+    },
+    process: {
+      title: "Our Process",
+      stepLabel: "( {n}. - Step )",
+      steps: [
+        { title: "Discover & plan", text: "We listen, study your market and audit what you have, then set a clear plan: goals, audience, channels and budget." },
+        { title: "Create", text: "Design, code, video and copy made together, and reviewed with you at every milestone." },
+        { title: "Launch & grow", text: "We launch with testing and tracking, then measure, report monthly in plain language and keep improving." },
+      ],
+    },
+    testimonials: {
+      eyebrow: "Kind words",
+      title: "What our clients say once the smoke clears",
+      prev: "Previous testimonial",
+      next: "Next testimonial",
+      // PLACEHOLDER testimonials: invented people for the placeholder projects. Replace with real, approved quotes.
+      items: [
+        { quote: "They rebuilt our store in Arabic and English and sales took off. It finally feels like the brand we always had in mind.", name: "Mariam Adel", role: "Founder", client: "Nilewave" },
+        { quote: "The launch film and the landing page filled our sales calendar in the first month. Clear reports, no surprises.", name: "Karim Hassan", role: "Sales director", client: "Qasr" },
+        { quote: "Our cost per install dropped by more than a third. They think in numbers and still care about every frame.", name: "Youssef Nabil", role: "Head of growth", client: "Orbita" },
+        { quote: "Three restaurants, three audiences, one voice. Our social pages finally sound like us.", name: "Salma Farouk", role: "Marketing manager", client: "Sandline" },
+      ],
+    },
+    // PLACEHOLDER names and bios (the portraits are the hero's characters). Replace with the real team.
+    team: {
+      eyebrow: "The team",
+      title: "The wizards behind the work",
+      intro: "A small team that does it all, in two languages.",
+      hoverHint: "Hover a portrait to see the wizard",
+      tapHint: "Tap a portrait to see the wizard",
+      members: [
+        { id: "writer", name: "Nour Hamdy", role: "Content writer", wizardRole: "Word Wizard", bio: "Writes the words that sell, in Arabic and English." },
+        { id: "developer", name: "Ahmad Muhammad", role: "Developer", wizardRole: "Code Wizard", bio: "Builds fast, bilingual websites and stores." },
+        { id: "designer", name: "Omar Tarek", role: "Designer", wizardRole: "Pixel Wizard", bio: "Shapes identities and interfaces people remember." },
+      ],
+    },
+    // PLACEHOLDER articles (no article pages yet).
+    insights: {
+      eyebrow: "Insights",
+      title: "Notes from the spellbook",
+      minutesLabel: "min read",
+      soon: "Coming soon",
+      items: [
+        { title: "Why your Arabic website needs more than a translation", excerpt: "How Gulf and Egyptian readers scan a page, and what it means for layout, type and copy.", category: "Websites", date: "2026-09-10", minutes: 6, icon: "development" },
+        { title: "Five SEO fixes that pay back in a month", excerpt: "The technical basics most brands skip, from page speed to hreflang.", category: "SEO", date: "2026-08-22", minutes: 5, icon: "seo" },
+        { title: "The first three seconds of a reel", excerpt: "What stops the scroll, and how we cut short videos for ads that convert.", category: "Video", date: "2026-08-03", minutes: 4, icon: "video" },
+      ],
+    },
+    faq: {
+      eyebrow: "FAQ",
+      title: "Questions, answered",
+      intro: "Can't find yours? Ask us on WhatsApp.",
+      items: [
+        { q: "How long does a website take?", a: "Most websites take four to seven weeks from the first call to launch. Stores and web apps take longer; we'll give you a clear timeline after the first meeting." },
+        { q: "Do you work in both Arabic and English?", a: "Yes. Everything we make is written and designed natively in both languages, not translated at the end." },
+        { q: "How much does a project cost?", a: "It depends on what you need. After a short call we send a fixed proposal with a clear scope, so there are no surprises." },
+        { q: "Do you only work with companies in Egypt?", a: "No. We work with brands across Egypt and the Gulf, and anywhere else that speaks Arabic or English." },
+        { q: "What happens after launch?", a: "We stay on: monthly support, reports and improvements, or a handover with training if your team will run it." },
+        { q: "Can you manage our ads and social media too?", a: "Yes. Performance marketing, social media and content are services on their own or part of the same plan." },
+      ],
+    },
+    contact: {
+      eyebrow: "Start a project",
+      title: "Ready for your spell?",
+      text: "Tell us about your brand and where you want it to go. We reply within a day.",
+      whatsappLabel: "Chat on WhatsApp",
+      whatsapp: "201000000000", // PLACEHOLDER number
+      whatsappMessage: "Hi Nitaq, I'd like to talk about a project.",
+      emailLabel: "or email us",
+      email: "hello@nitaq.agency", // PLACEHOLDER address
+      nav: [
+        { label: "Services", href: "#services" },
+        { label: "Work", href: "#work" },
+        { label: "Process", href: "#process" },
+        { label: "Team", href: "#team" },
+        { label: "FAQ", href: "#faq" },
+      ],
+      socialLabel: "Follow us",
+      // PLACEHOLDER profiles
+      socials: [
+        { name: "Instagram", href: "https://instagram.com/" },
+        { name: "TikTok", href: "https://tiktok.com/" },
+        { name: "LinkedIn", href: "https://linkedin.com/" },
+        { name: "Behance", href: "https://behance.net/" },
+      ],
+      rights: "All rights reserved.",
+      backToTop: "Back to top",
+      footer: { studio: "Studio", services: "Services", follow: "Follow us", contact: "Contact", made: "Made with a little magic in Cairo" },
+    },
+    menu: {
+      open: "Menu",
+      close: "Close",
+      cta: "Start a project",
+      label: "Site menu",
+      links: [
+        { label: "Services", href: "#services" },
+        { label: "Work", href: "#work" },
+        { label: "Why Nitaq", href: "#why" },
+        { label: "Process", href: "#process" },
+        { label: "Team", href: "#team" },
+        { label: "FAQ", href: "#faq" },
+      ],
+    },
+    mind: {
+      eyebrow: "The magic formula",
+      title: "What do you wish for your brand?",
+      subtitle: "Pick a wish, and watch the potion brew.",
+      prompt: "Choose a wish",
+      spellLabel: "The formula",
+      cta: "Brew this for me",
+      wishes: [
+        { wish: "More sales", spell: ["performance", "seo", "development"], answer: "A store that converts, ads that pay for themselves, and search that brings people ready to buy." },
+        { wish: "A brand people remember", spell: ["design", "content", "video"], answer: "An identity with a story, words people repeat, and films that stay with them." },
+        { wish: "To launch, fast", spell: ["development", "design", "social"], answer: "A bilingual website in weeks, a look ready on day one, and a launch people talk about." },
+        { wish: "To be found on Google", spell: ["seo", "content"], answer: "Technical SEO done right, and content your customers are already searching for." },
+        { wish: "Social media that grows", spell: ["social", "video", "content"], answer: "A clear calendar, reels that stop the scroll, and a community that answers back." },
+      ],
     },
   },
   ar: {
@@ -227,19 +405,16 @@ export const homeContent: Record<Locale, HomeContent> = {
     },
     work: {
       eyebrow: "أعمال مختارة",
-      title: "قبل التعويذة، وبعدها",
-      intro: "ما كان لدى عملائنا حين جاؤونا، وما خرجوا به.",
-      hoverHint: "مرّر المؤشر على مشروع لترى كيف كان قبل التعويذة",
-      autoHint: "انقر على مشروع لترى كيف كان قبل التعويذة",
-      before: "قبل",
-      after: "بعد",
-      toggleLabel: "اعرض {client} قبل إعادة التصميم وبعدها",
+      title: "تعاويذ ألقيناها",
+      intro: "علامات تجارية صنعنا لها سحرها. ادخل وتجوّل في كل منها.",
+      hoverHint: "مرّر المؤشر على مشروع لتتجوّل فيه",
+      autoHint: "انقر على مشروع لتتجوّل فيه",
       // PLACEHOLDER case studies: invented brands, screenshots and numbers. Replace with real work.
       items: [
-        { id: "nilewave", client: "نايل ويف", focus: 1, title: "علامة عناية بالبشرة تبيع أونلاين أخيرًا", year: "2025", services: ["design", "development", "seo"], metric: "+184%", metricLabel: "في المبيعات أونلاين خلال ستة أشهر", alt: "موقع نايل ويف الجديد: متجر عناية بالبشرة بألوان الرمل والفيروزي", beforeAlt: "موقع نايل ويف القديم: صفحة رمادية ببانر مؤقت" },
-        { id: "qasr", client: "قصر", focus: 1, title: "إطلاق ملأ جدول المبيعات", year: "2025", services: ["design", "development", "video"], metric: "3.2×", metricLabel: "عملاء محتملون مؤهلون شهريًا", alt: "موقع قصر الجديد: صفحة إطلاق سكني بالأخضر الداكن والذهبي", beforeAlt: "موقع قصر القديم: صفحة رمادية ببانر مؤقت" },
-        { id: "orbita", client: "أوربيتا", focus: 0.95, title: "إطلاق تطبيق نزّله الناس فعلًا", year: "2024", services: ["performance", "video", "social"], metric: "−38%", metricLabel: "في تكلفة التثبيت", alt: "موقع أوربيتا الجديد: صفحة تطبيق مالي كحلية مع التطبيق على هاتف", beforeAlt: "موقع أوربيتا القديم: صفحة رمادية ببانر مؤقت" },
-        { id: "sandline", client: "ساندلاين", focus: 0.7, title: "ثلاثة مطاعم بصوت واحد", year: "2024", services: ["social", "content", "design"], metric: "1.4M", metricLabel: "شخص وصلنا إليهم في 90 يومًا", alt: "موقع ساندلاين الجديد: صفحة مطعم بلون الطين وأطباق طعام", beforeAlt: "موقع ساندلاين القديم: صفحة رمادية ببانر مؤقت" },
+        { id: "nilewave", client: "نايل ويف", focus: 0.35, title: "علامة عناية بالبشرة تبيع أونلاين أخيرًا", year: "2025", services: ["design", "development", "seo"], metric: "+184%", metricLabel: "في المبيعات أونلاين خلال ستة أشهر", alt: "موقع نايل ويف: متجر عناية بالبشرة بألوان الرمل والفيروزي" },
+        { id: "qasr", client: "قصر", focus: 0.35, title: "إطلاق ملأ جدول المبيعات", year: "2025", services: ["design", "development", "video"], metric: "3.2×", metricLabel: "عملاء محتملون مؤهلون شهريًا", alt: "موقع قصر: صفحة إطلاق سكني بالأخضر الداكن والذهبي" },
+        { id: "orbita", client: "أوربيتا", focus: 0.35, title: "إطلاق تطبيق نزّله الناس فعلًا", year: "2024", services: ["performance", "video", "social"], metric: "−38%", metricLabel: "في تكلفة التثبيت", alt: "موقع أوربيتا: صفحة تطبيق مالي كحلية مع التطبيق على هاتف" },
+        { id: "sandline", client: "ساندلاين", focus: 0.35, title: "ثلاثة مطاعم بصوت واحد", year: "2024", services: ["social", "content", "design"], metric: "1.4M", metricLabel: "شخص وصلنا إليهم في 90 يومًا", alt: "موقع ساندلاين: صفحة مطعم بلون الطين وأطباق طعام" },
       ],
     },
     why: {
@@ -261,6 +436,123 @@ export const homeContent: Record<Locale, HomeContent> = {
       ],
       // href: the contact section, once it exists.
       cta: { title: "علامتك، بعد التعويذة", text: "أخبرنا أين تقف اليوم، وسنريك ما يمكن أن تصبح عليه.", button: "ابدأ مشروعك", href: "#contact" },
+    },
+    process: {
+      title: "طريقة عملنا",
+      stepLabel: "( الخطوة {n} )",
+      steps: [
+        { title: "نكتشف ونخطّط", text: "نستمع وندرس سوقك ونراجع ما لديك، ثم نضع خطة واضحة: الأهداف والجمهور والقنوات والميزانية." },
+        { title: "نصنع", text: "التصميم والبرمجة والفيديو والمحتوى تُصنع معًا، ونراجعها معك عند كل مرحلة." },
+        { title: "نُطلق وننمو", text: "نُطلق مع الاختبار والتتبّع، ثم نقيس ونرسل تقريرًا شهريًا بلغة واضحة ونواصل التحسين." },
+      ],
+    },
+    testimonials: {
+      eyebrow: "كلمات طيبة",
+      title: "ماذا يقول عملاؤنا حين ينقشع الدخان",
+      prev: "الرأي السابق",
+      next: "الرأي التالي",
+      // PLACEHOLDER testimonials: invented people for the placeholder projects. Replace with real, approved quotes.
+      items: [
+        { quote: "أعادوا بناء متجرنا بالعربية والإنجليزية فارتفعت المبيعات. أخيرًا صارت علامتنا كما تخيّلناها دائمًا.", name: "مريم عادل", role: "المؤسِّسة", client: "نايل ويف" },
+        { quote: "فيلم الإطلاق وصفحة الهبوط ملآ جدول المبيعات في الشهر الأول. تقارير واضحة، بلا مفاجآت.", name: "كريم حسن", role: "مدير المبيعات", client: "قصر" },
+        { quote: "انخفضت تكلفة التثبيت بأكثر من الثلث. يفكّرون بالأرقام، ويهتمون بكل تفصيلة مع ذلك.", name: "يوسف نبيل", role: "رئيس النمو", client: "أوربيتا" },
+        { quote: "ثلاثة مطاعم، وثلاثة جماهير، وصوت واحد. صفحاتنا على السوشيال أخيرًا تشبهنا.", name: "سلمى فاروق", role: "مديرة التسويق", client: "ساندلاين" },
+      ],
+    },
+    // PLACEHOLDER names and bios (the portraits are the hero's characters). Replace with the real team.
+    team: {
+      eyebrow: "الفريق",
+      title: "السحرة وراء العمل",
+      intro: "فريق صغير يصنع كل شيء، بلغتين.",
+      hoverHint: "مرّر المؤشر على صورة لترى الساحر",
+      tapHint: "انقر على صورة لترى الساحر",
+      members: [
+        { id: "writer", name: "نور حمدي", role: "كاتبة محتوى", wizardRole: "ساحرة الكلمات", bio: "تكتب الكلمات التي تبيع، بالعربية والإنجليزية." },
+        { id: "developer", name: "أحمد محمد", role: "مطوّر", wizardRole: "ساحر الأكواد", bio: "يبني مواقع ومتاجر سريعة وثنائية اللغة." },
+        { id: "designer", name: "عمر طارق", role: "مصمّم", wizardRole: "ساحر البكسل", bio: "يصنع هويات وواجهات لا تُنسى." },
+      ],
+    },
+    // PLACEHOLDER articles (no article pages yet).
+    insights: {
+      eyebrow: "مقالات",
+      title: "ملاحظات من كتاب التعاويذ",
+      minutesLabel: "دقائق قراءة",
+      soon: "قريبًا",
+      items: [
+        { title: "لماذا يحتاج موقعك العربي أكثر من ترجمة", excerpt: "كيف يقرأ الجمهور في الخليج ومصر الصفحة، وماذا يعني ذلك للتصميم والخط والمحتوى.", category: "المواقع", date: "2026-09-10", minutes: 6, icon: "development" },
+        { title: "خمسة إصلاحات SEO تؤتي ثمارها خلال شهر", excerpt: "الأساسيات التقنية التي تتجاهلها معظم العلامات، من سرعة الصفحة إلى hreflang.", category: "SEO", date: "2026-08-22", minutes: 5, icon: "seo" },
+        { title: "أول ثلاث ثوانٍ في الريلز", excerpt: "ما الذي يوقف التمرير، وكيف نقصّ الفيديوهات القصيرة لإعلانات تحقق نتائج.", category: "فيديو", date: "2026-08-03", minutes: 4, icon: "video" },
+      ],
+    },
+    faq: {
+      eyebrow: "أسئلة شائعة",
+      title: "أسئلة، وإجاباتها",
+      intro: "لم تجد سؤالك؟ اسألنا على واتساب.",
+      items: [
+        { q: "كم يستغرق تنفيذ الموقع؟", a: "معظم المواقع تستغرق من أربعة إلى سبعة أسابيع من أول مكالمة حتى الإطلاق. المتاجر وتطبيقات الويب تأخذ وقتًا أطول، وسنعطيك جدولًا واضحًا بعد أول اجتماع." },
+        { q: "هل تعملون بالعربية والإنجليزية؟", a: "نعم. كل ما نصنعه يُكتب ويُصمَّم أصلًا باللغتين، ولا يُترجم في النهاية." },
+        { q: "كم تكلفة المشروع؟", a: "يعتمد على احتياجك. بعد مكالمة قصيرة نرسل عرضًا ثابتًا بنطاق واضح، فلا مفاجآت." },
+        { q: "هل تعملون مع شركات في مصر فقط؟", a: "لا. نعمل مع علامات في مصر والخليج، وفي أي مكان يتحدث العربية أو الإنجليزية." },
+        { q: "ماذا يحدث بعد الإطلاق؟", a: "نبقى معك: دعم شهري وتقارير وتحسينات، أو تسليم مع تدريب إذا كان فريقك سيتولى الإدارة." },
+        { q: "هل يمكنكم إدارة الإعلانات والسوشيال ميديا أيضًا؟", a: "نعم. التسويق بالأداء والسوشيال ميديا والمحتوى خدمات مستقلة أو جزء من الخطة نفسها." },
+      ],
+    },
+    contact: {
+      eyebrow: "ابدأ مشروعك",
+      title: "مستعد لتعويذتك؟",
+      text: "أخبرنا عن علامتك وإلى أين تريد أن تصل بها. نرد خلال يوم.",
+      whatsappLabel: "تحدّث معنا على واتساب",
+      whatsapp: "201000000000", // PLACEHOLDER number
+      whatsappMessage: "مرحبًا نطاق، أود التحدث عن مشروع.",
+      emailLabel: "أو راسلنا",
+      email: "hello@nitaq.agency", // PLACEHOLDER address
+      nav: [
+        { label: "الخدمات", href: "#services" },
+        { label: "أعمالنا", href: "#work" },
+        { label: "طريقة العمل", href: "#process" },
+        { label: "الفريق", href: "#team" },
+        { label: "الأسئلة الشائعة", href: "#faq" },
+      ],
+      socialLabel: "تابعنا",
+      // PLACEHOLDER profiles
+      socials: [
+        { name: "Instagram", href: "https://instagram.com/" },
+        { name: "TikTok", href: "https://tiktok.com/" },
+        { name: "LinkedIn", href: "https://linkedin.com/" },
+        { name: "Behance", href: "https://behance.net/" },
+      ],
+      rights: "جميع الحقوق محفوظة.",
+      backToTop: "العودة للأعلى",
+      footer: { studio: "الاستوديو", services: "الخدمات", follow: "تابعنا", contact: "تواصل معنا", made: "صُنع بقليل من السحر في القاهرة" },
+    },
+    menu: {
+      open: "القائمة",
+      close: "إغلاق",
+      cta: "ابدأ مشروعك",
+      label: "قائمة الموقع",
+      links: [
+        { label: "الخدمات", href: "#services" },
+        { label: "أعمالنا", href: "#work" },
+        { label: "لماذا نطاق", href: "#why" },
+        { label: "طريقة العمل", href: "#process" },
+        { label: "الفريق", href: "#team" },
+        { label: "الأسئلة الشائعة", href: "#faq" },
+      ],
+    },
+    mind: {
+      eyebrow: "التركيبة السحرية",
+      title: "ماذا تتمنى لعلامتك؟",
+      subtitle: "اختر أمنية، وشاهد الجرعة وهي تُحضَّر.",
+      prompt: "اختر أمنية",
+      spellLabel: "التركيبة",
+      cta: "حضّرها لي",
+      wishes: [
+        { wish: "مبيعات أكثر", spell: ["performance", "seo", "development"], answer: "متجر يحوّل الزوار إلى عملاء، وإعلانات تدفع ثمنها، وبحث يجلب من هو مستعد للشراء." },
+        { wish: "علامة لا تُنسى", spell: ["design", "content", "video"], answer: "هوية لها قصة، وكلمات يرددها الناس، وأفلام تبقى في الذاكرة." },
+        { wish: "إطلاق سريع", spell: ["development", "design", "social"], answer: "موقع ثنائي اللغة خلال أسابيع، وهوية جاهزة من اليوم الأول، وإطلاق يتحدث عنه الناس." },
+        { wish: "أن يجدني الناس على جوجل", spell: ["seo", "content"], answer: "SEO تقني متقن، ومحتوى يبحث عنه عملاؤك بالفعل." },
+        { wish: "سوشيال ميديا تنمو", spell: ["social", "video", "content"], answer: "جدول نشر واضح، وريلز توقف التمرير، ومجتمع يتفاعل معك." },
+      ],
     },
   },
 };

@@ -1,0 +1,32 @@
+/* The giant footer wordmark: a canvas over the plain image. The canvas reaches well above the
+   letters (the layers rise into that room) and a little past them on the other sides; it lets the
+   pointer through, so the links above stay clickable (the wrap listens instead). */
+.wrap {
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 1784 / 668;
+}
+.img,
+.canvas {
+  position: absolute;
+  display: block;
+}
+.img {
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.canvas {
+  inset-block-start: -42%;
+  inset-inline-start: -3%;
+  inline-size: 106%;
+  block-size: 148%; /* 42% above + the letters + 6% below */
+  pointer-events: none;
+  opacity: 0;
+}
+.wrap[data-gl="on"] .canvas {
+  opacity: 1;
+}
+.wrap[data-gl="on"] .img {
+  opacity: 0;
+}

@@ -5,7 +5,8 @@
   --logo-speed: 45s;
   position: relative;
   padding-block: clamp(2.5rem, 6vw, 4.5rem);
-  border-block: 1px solid color-mix(in oklab, var(--color-paper) 10%, transparent);
+  border-block: 1px solid
+    color-mix(in oklab, var(--color-paper) 10%, transparent);
   background: var(--color-ink);
 }
 
@@ -25,27 +26,43 @@
   letter-spacing: 0.22em;
   color: color-mix(in oklab, var(--color-paper) 60%, transparent);
 }
-:global(html[lang="ar"]) .title { font-size: 0.95rem; }
+:global(html[lang="ar"]) .title {
+  font-size: 0.95rem;
+}
 
 /* Edges fade out so logos slide in and out of nothing. */
 .viewport {
   overflow: hidden;
-  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 12%,
+    #000 88%,
+    transparent
+  );
 }
 .track {
   display: flex;
   inline-size: max-content;
   animation: logos-ltr var(--logo-speed) linear infinite;
 }
-:global([dir="rtl"]) .track { animation-name: logos-rtl; }
+:global([dir="rtl"]) .track {
+  animation-name: logos-rtl;
+}
 .logos:hover .track,
 .logos:focus-within .track,
-:global(html[data-motion="paused"]) .track { animation-play-state: paused; }
+:global(html[data-motion="paused"]) .track {
+  animation-play-state: paused;
+}
 @keyframes logos-ltr {
-  to { transform: translateX(-50%); }
+  to {
+    transform: translateX(-50%);
+  }
 }
 @keyframes logos-rtl {
-  to { transform: translateX(50%); }
+  to {
+    transform: translateX(50%);
+  }
 }
 
 .list {
@@ -62,7 +79,9 @@
   color: color-mix(in oklab, var(--color-paper) 55%, transparent);
   transition: color var(--dur-fast) var(--ease-out-expo);
 }
-.item:hover { color: var(--color-paper); }
+.item:hover {
+  color: var(--color-paper);
+}
 
 .img {
   display: block;
@@ -70,9 +89,14 @@
   inline-size: auto;
   opacity: 0.6;
   filter: grayscale(1) brightness(1.6);
-  transition: opacity var(--dur-fast) var(--ease-out-expo), filter var(--dur-fast) var(--ease-out-expo);
+  transition:
+    opacity var(--dur-fast) var(--ease-out-expo),
+    filter var(--dur-fast) var(--ease-out-expo);
 }
-.item:hover .img { opacity: 1; filter: none; }
+.item:hover .img {
+  opacity: 1;
+  filter: none;
+}
 
 .placeholder {
   display: inline-flex;
@@ -88,14 +112,33 @@
   block-size: 1.15em;
   fill: currentColor;
   stroke: currentColor;
-  transition: fill var(--dur-fast) var(--ease-out-expo), stroke var(--dur-fast) var(--ease-out-expo);
+  transition:
+    fill var(--dur-fast) var(--ease-out-expo),
+    stroke var(--dur-fast) var(--ease-out-expo);
 }
-.item:hover .shape { fill: var(--color-lime); stroke: var(--color-lime); }
+.item:hover .shape {
+  fill: var(--color-lime);
+  stroke: var(--color-lime);
+}
 
 /* Reduced motion: no sliding; the logos wrap into a centred grid and the copy is dropped. */
 @media (prefers-reduced-motion: reduce) {
-  .viewport { mask-image: none; }
-  .track { inline-size: auto; animation: none; justify-content: center; padding-inline: var(--gutter); }
-  .list { flex-wrap: wrap; justify-content: center; row-gap: 1.5rem; padding-inline-end: 0; }
-  .list[aria-hidden="true"] { display: none; }
+  .viewport {
+    mask-image: none;
+  }
+  .track {
+    inline-size: auto;
+    animation: none;
+    justify-content: center;
+    padding-inline: var(--gutter);
+  }
+  .list {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 1.5rem;
+    padding-inline-end: 0;
+  }
+  .list[aria-hidden="true"] {
+    display: none;
+  }
 }

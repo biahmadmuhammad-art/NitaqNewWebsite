@@ -4,7 +4,9 @@ import { Manrope, Readex_Pro } from "next/font/google";
 import { hasLocale, locales, localeMeta } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { SmoothScroll } from "@/components/providers/SmoothScroll";
+import { OffscreenPause } from "@/components/providers/OffscreenPause";
 import { CustomCursor } from "@/components/layout/CustomCursor";
+import { Intro, INTRO_SCRIPT } from "@/components/layout/Intro";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { SITE_URL } from "@/lib/seo";
 import "../globals.css";
@@ -35,12 +37,17 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   const dict = await getDictionary(lang);
 
   return (
-    <html lang={lang} dir={localeMeta[lang].dir} className={`${latin.variable} ${arabic.variable}`}>
+    <html lang={lang} dir={localeMeta[lang].dir} className={`${latin.variable} ${arabic.variable}`} suppressHydrationWarning>
       <body>
+        {/* Decides, before anything below it is painted, whether the intro plays (see Intro.tsx).
+            In <body>, not a custom <head>: that made Next stream its own head tags into the body. */}
+        <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
+        <Intro />
         <a href="#main" className="skip-link">
           {dict.common.skipToContent}
         </a>
         <SmoothScroll>{children}</SmoothScroll>
+        <OffscreenPause />
         <CustomCursor />
         <JsonLd
           data={{

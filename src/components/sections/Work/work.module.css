@@ -1,8 +1,8 @@
-/* Selected work — tall project cards whose old site turns into the new one. */
+/* Selected work — tall project cards, each a scrying glass onto the site we built. */
 
 .work {
   position: relative;
-  padding-block: clamp(4rem, 9vw, 8rem);
+  padding-block: var(--section-pad);
   padding-inline: var(--gutter);
   background: var(--color-ink);
   overflow: clip;
@@ -13,8 +13,16 @@
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(40% 30% at 85% 20%, color-mix(in oklab, var(--color-violet-glow) 16%, transparent), transparent 70%),
-    radial-gradient(35% 25% at 10% 75%, color-mix(in oklab, var(--color-lime) 7%, transparent), transparent 70%);
+    radial-gradient(
+      40% 30% at 85% 20%,
+      color-mix(in oklab, var(--color-violet-glow) 16%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      35% 25% at 10% 75%,
+      color-mix(in oklab, var(--color-lime) 7%, transparent),
+      transparent 70%
+    );
 }
 
 /* ---- the grid: heading first, then the projects, all the same size ------------------------- */
@@ -25,7 +33,11 @@
   gap: clamp(0.75rem, 1.4vw, 1.25rem);
 }
 
-.head { align-self: start; padding-block-start: 0.5rem; padding-inline-end: clamp(0rem, 2vw, 2rem); }
+.head {
+  align-self: start;
+  padding-block-start: 0.5rem;
+  padding-inline-end: clamp(0rem, 2vw, 2rem);
+}
 .eyebrow {
   margin: 0 0 1rem;
   font-size: 0.75rem;
@@ -42,7 +54,10 @@
   letter-spacing: -0.035em;
   color: var(--color-paper);
 }
-:global(html[lang="ar"]) .title { font-weight: 700; line-height: 1.25; }
+:global(html[lang="ar"]) .title {
+  font-weight: 700;
+  line-height: 1.25;
+}
 .intro {
   max-inline-size: 34ch;
   margin: 1.25rem 0 0;
@@ -61,16 +76,25 @@
   text-transform: uppercase;
   color: var(--color-lime);
 }
-:global(html[lang="ar"]) .hint { letter-spacing: 0; font-size: 0.9rem; }
+:global(html[lang="ar"]) .hint {
+  letter-spacing: 0;
+  font-size: 0.9rem;
+}
 .hint::before {
   content: "✦";
   font-size: 0.9rem;
   text-shadow: 0 0 10px var(--color-lime);
 }
-.hintHover { display: none; }
+.hintHover {
+  display: none;
+}
 @media (hover: hover) and (pointer: fine) {
-  .hintHover { display: inline; }
-  .hintAuto { display: none; }
+  .hintHover {
+    display: inline;
+  }
+  .hintAuto {
+    display: none;
+  }
 }
 
 /* ---- a card ------------------------------------------------------------------------------ */
@@ -80,53 +104,60 @@
   border-radius: 12px;
 }
 
-.frame {
-  position: absolute;
-  inset: 0;
-  display: block;
-  padding: 0;
-  border: 1px solid color-mix(in oklab, var(--color-violet-glow) 22%, transparent);
-  border-radius: inherit;
-  background: #121020;
-  font: inherit;
-  overflow: hidden;
-  cursor: pointer;
-  transition: border-color var(--dur-slow) var(--ease-out-expo), box-shadow var(--dur-slow) var(--ease-out-expo);
-}
-.frame:focus-visible { outline: 2px solid var(--color-lime); outline-offset: 4px; }
-.card[data-look="after"] .frame {
-  border-color: color-mix(in oklab, var(--color-lime) 40%, transparent);
-  box-shadow: 0 0 70px -24px color-mix(in oklab, var(--color-violet-glow) 60%, transparent);
-}
-
 .screen {
   position: absolute;
   inset: 0;
-  display: block;
+  overflow: hidden;
+  border: 1px solid
+    color-mix(in oklab, var(--color-violet-glow) 22%, transparent);
+  border-radius: inherit;
+  background: #121020;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-slow) var(--ease-out-expo),
+    box-shadow var(--dur-slow) var(--ease-out-expo);
 }
-.imgBefore,
-.imgAfter,
+/* Looking inside: the glass lights up. */
+.card[data-exploring="true"] .screen {
+  border-color: color-mix(in oklab, var(--color-lime) 50%, transparent);
+  box-shadow:
+    inset 0 0 40px -10px color-mix(in oklab, var(--color-lime) 45%, transparent),
+    0 0 70px -24px
+      color-mix(in oklab, var(--color-violet-glow) 60%, transparent);
+}
+/* The page, from the top; without WebGL it scrolls by --scroll (WorkGrid). */
+.img,
 .canvas {
   position: absolute;
   inset: 0;
   inline-size: 100%;
   block-size: 100%;
-  object-fit: cover;
-  object-position: var(--focus, 50%) 50%;
 }
-/* Without WebGL: crossfade on data-look. With it, the canvas draws both. */
-.imgAfter { opacity: 0; transition: opacity var(--dur-slow) var(--ease-out-expo); }
-.card[data-look="after"] .imgAfter { opacity: 1; }
-.canvas { opacity: 0; pointer-events: none; }
-.card[data-gl="on"] .canvas { opacity: 1; }
-.card[data-gl="on"] .imgBefore,
-.card[data-gl="on"] .imgAfter { opacity: 0; }
+.img {
+  object-fit: cover;
+  object-position: var(--focus, 50%) var(--scroll, 0%);
+}
+.canvas {
+  opacity: 0;
+  pointer-events: none;
+}
+.card[data-gl="on"] .canvas {
+  opacity: 1;
+}
+.card[data-gl="on"] .img {
+  opacity: 0;
+}
 /* Dark at the foot so the white caption reads on any screenshot. */
 .scrim {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(to top, rgb(9 7 20 / 0.9) 0%, rgb(9 7 20 / 0.55) 26%, transparent 55%);
+  background: linear-gradient(
+    to top,
+    rgb(9 7 20 / 0.9) 0%,
+    rgb(9 7 20 / 0.55) 26%,
+    transparent 55%
+  );
 }
 
 /* The words over the image; clicks and hovers go through to the image. */
@@ -144,12 +175,12 @@
   gap: 0.4rem;
   margin: 0;
   padding: 0;
-  padding-inline-end: 5.5rem; /* leave the corner to the Before / After pill */
   list-style: none;
 }
 .tags li {
   padding: 0.42em 0.85em;
-  border: 1px solid color-mix(in oklab, var(--color-violet-glow) 38%, transparent);
+  border: 1px solid
+    color-mix(in oklab, var(--color-violet-glow) 38%, transparent);
   border-radius: 999px;
   background: color-mix(in oklab, var(--color-ink) 72%, transparent);
   backdrop-filter: blur(6px);
@@ -159,37 +190,14 @@
   text-transform: uppercase;
   color: color-mix(in oklab, var(--color-paper) 88%, transparent);
 }
-:global(html[lang="ar"]) .tags li { font-size: 0.78rem; letter-spacing: 0; }
-
-.state {
-  position: absolute;
-  top: clamp(1rem, 2vw, 1.75rem);
-  inset-inline-end: clamp(1rem, 2vw, 1.75rem);
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  padding: 0.4em 0.85em;
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--color-ink) 78%, transparent);
-  backdrop-filter: blur(6px);
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: color-mix(in oklab, var(--color-paper) 75%, transparent);
+:global(html[lang="ar"]) .tags li {
+  font-size: 0.78rem;
+  letter-spacing: 0;
 }
-:global(html[lang="ar"]) .state { letter-spacing: 0; font-size: 0.82rem; }
-.state::before {
-  content: "";
-  inline-size: 0.45em;
-  block-size: 0.45em;
-  border-radius: 50%;
-  background: currentColor;
-}
-.card[data-look="after"] .state { color: var(--color-lime); }
-.card[data-look="after"] .state::before { box-shadow: 0 0 8px var(--color-lime); }
 
-.caption { grid-row: 3; }
+.caption {
+  grid-row: 3;
+}
 .cardTitle {
   display: flex;
   flex-direction: column;
@@ -202,7 +210,10 @@
   color: var(--color-paper);
   text-shadow: 0 2px 20px rgb(0 0 0 / 0.4);
 }
-:global(html[lang="ar"]) .cardTitle { line-height: 1.45; letter-spacing: 0; }
+:global(html[lang="ar"]) .cardTitle {
+  line-height: 1.45;
+  letter-spacing: 0;
+}
 .metric {
   display: flex;
   flex-wrap: wrap;
@@ -220,13 +231,24 @@
   direction: ltr;
   unicode-bidi: isolate;
 }
-.year { margin-inline-start: auto; color: color-mix(in oklab, var(--color-paper) 58%, transparent); }
+.year {
+  margin-inline-start: auto;
+  color: color-mix(in oklab, var(--color-paper) 58%, transparent);
+}
 
 /* ---- tablets: two columns; phones: one ---------------------------------------------------- */
 @media (max-width: 1000px) {
-  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .head { grid-column: 1 / -1; padding-block-end: 1rem; }
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .head {
+    grid-column: 1 / -1;
+    padding-block-end: 1rem;
+  }
 }
 @media (max-width: 620px) {
-  .grid { grid-template-columns: 1fr; gap: 1rem; }
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
 }

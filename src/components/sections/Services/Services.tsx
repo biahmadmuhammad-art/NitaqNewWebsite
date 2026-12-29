@@ -3,9 +3,19 @@ import type { Locale } from "@/i18n/config";
 import { ServicesDeck } from "./ServicesDeck";
 import styles from "./services.module.css";
 
-export function Services({ eyebrow, title, intro, items, lang }: ServicesContent & { lang: Locale }) {
+export function Services({
+  eyebrow,
+  title,
+  intro,
+  items,
+  lang,
+}: ServicesContent & { lang: Locale }) {
   return (
-    <section className={styles.services} aria-labelledby="services-title">
+    <section
+      id="services"
+      className={styles.services}
+      aria-labelledby="services-title"
+    >
       <ServicesDeck
         items={items}
         lang={lang}

@@ -46,6 +46,11 @@ const mat = {
   },
 };
 
+// Animation helpers: t runs 0 → 1 over one loop.
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+const smooth = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };
+const TAU = Math.PI * 2;
+
 const mesh = (geo, material, pos = [0, 0, 0], rot = [0, 0, 0], scale = 1) => {
   const m = new THREE.Mesh(geo, material);
   m.position.set(...pos);
@@ -144,13 +149,23 @@ const MODELS = {
   // The Enchanter: a faceted lime crystal held in dark claws, </> burning inside it.
   development() {
     const g = new THREE.Group();
+    const core = new THREE.Group();
     const gem = new THREE.LatheGeometry([new V2(0, -1.2), new V2(0.46, -0.42), new V2(0.6, 0.18), new V2(0.4, 0.86), new V2(0, 1.2)], 6);
-    g.add(mesh(gem, mat.gem(), [0, 0.2, 0]));
-    // </> inside the crystal
-    const bar = (x, y, rz, len = 0.3) => mesh(new THREE.BoxGeometry(0.07, len, 0.07), mat.glow(0xf4ffb0, 2.8), [x, y, 0], [0, 0, rz]);
-    g.add(bar(-0.24, 0.29, -0.75, 0.22), bar(-0.24, 0.13, 0.75, 0.22)); // <
-    g.add(bar(0.24, 0.29, 0.75, 0.22), bar(0.24, 0.13, -0.75, 0.22)); // >
-    g.add(bar(0, 0.21, -0.35, 0.42));
+    const gemMesh = mesh(gem, mat.gem(), [0, 0.2, 0]);
+    core.add(gemMesh);
+    const code = new THREE.Group();
+    code.position.set(0, 0.21, 0);
+    const bar = (x, y, rz, len = 0.3) => mesh(new THREE.BoxGeometry(0.07, len, 0.07), mat.glow(0xf4ffb0, 2.8), [x, y - 0.21, 0], [0, 0, rz]);
+    code.add(bar(-0.24, 0.29, -0.75, 0.22), bar(-0.24, 0.13, 0.75, 0.22)); // <
+    code.add(bar(0.24, 0.29, 0.75, 0.22), bar(0.24, 0.13, -0.75, 0.22)); // >
+    code.add(bar(0, 0.21, -0.35, 0.42));
+    core.add(code);
+    g.add(core);
+    g.userData.animate = (t) => {
+      gemMesh.rotation.y = t * (TAU / 6);
+      code.scale.setScalar(1 + 0.12 * Math.sin(TAU * t) ** 2);
+      core.position.y = 0.05 * Math.sin(TAU * t);
+    };
     // claws + collar
     for (let i = 0; i < 3; i++) {
       const a = (i / 3) * Math.PI * 2 + 0.5;
@@ -190,14 +205,26 @@ const MODELS = {
     const south = mesh(extrude(diamond(0.72, 0.14), 0.05, 0.02), mat.violetMetal(), [0, -0.34, 0.2], [0, 0, Math.PI]);
     const east = mesh(extrude(diamond(0.42, 0.1), 0.04, 0.015), mat.limeMetal(), [0.2, 0, 0.18], [0, 0, -Math.PI / 2]);
     const west = mesh(extrude(diamond(0.42, 0.1), 0.04, 0.015), mat.limeMetal(), [-0.2, 0, 0.18], [0, 0, Math.PI / 2]);
-    g.add(north, south, east, west);
-    g.add(mesh(new THREE.SphereGeometry(0.075, 24, 16), mat.limeMetal(), [0, 0, 0.26]));
+    const needle = new THREE.Group();
+    needle.add(north, south, east, west);
+    needle.add(mesh(new THREE.SphereGeometry(0.075, 24, 16), mat.limeMetal(), [0, 0, 0.26]));
+    g.add(needle);
     g.add(mesh(new THREE.CylinderGeometry(0.93, 0.93, 0.02, 72), mat.glass(0xd9d2ff, 0.18), [0, 0, 0.3], [Math.PI / 2, 0, 0]));
     g.add(mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.18, 24), mat.violetMetal(), [0, 1.08, 0]));
     g.add(mesh(new THREE.TorusGeometry(0.17, 0.045, 16, 48), mat.violetMetal(), [0, 1.3, 0], [0, Math.PI / 2, 0]));
-    g.add(mesh(new THREE.TorusGeometry(1.42, 0.014, 12, 160), mat.glow(LIME, 2), [0, 0, 0], [1.25, 0.25, 0]));
+    const orbit = new THREE.Group();
+    orbit.rotation.set(1.25, 0.25, 0);
+    orbit.add(mesh(new THREE.TorusGeometry(1.42, 0.014, 12, 160), mat.glow(LIME, 2)));
+    const bead = new THREE.Group();
+    bead.add(mesh(new THREE.SphereGeometry(0.06, 20, 14), mat.glow(0xf4ffb0, 3), [1.42, 0, 0]));
+    orbit.add(bead);
+    g.add(orbit);
     sparks(g, [[1.3, 0.5, 0.4, 0.06], [-1.35, -0.3, 0.1, 0.05, VIOLET], [-0.6, 1.2, -0.2, 0.045]]);
     g.rotation.set(-0.28, 0.5, 0.05);
+    g.userData.animate = (t) => {
+      needle.rotation.z = 0.42 * Math.sin(TAU * t) + 0.14 * Math.sin(TAU * 3 * t + 0.6);
+      bead.rotation.z = TAU * t;
+    };
     return g;
   },
 
@@ -227,6 +254,7 @@ const MODELS = {
     hinge.add(arm);
     hinge.rotation.z = 0.42;
     board.add(hinge);
+    const playBtn = new THREE.Group();
     board.add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.2, 20), mat.limeMetal(), [-0.85, 0.54, 0.02], [Math.PI / 2, 0, 0]));
     board.rotation.set(0.05, 0.38, -0.06);
     g.add(board);
@@ -260,9 +288,22 @@ const MODELS = {
     // play button
     const tri = new THREE.Shape();
     tri.moveTo(-0.2, -0.26); tri.lineTo(0.3, 0); tri.lineTo(-0.2, 0.26); tri.closePath();
-    g.add(mesh(new THREE.TorusGeometry(0.42, 0.035, 16, 64), mat.glow(LIME, 2.2), [0.55, -0.35, 0.75]));
-    g.add(mesh(new THREE.CircleGeometry(0.4, 48), mat.glass(0xcfc6ff, 0.35), [0.55, -0.35, 0.74]));
-    g.add(mesh(extrude(tri, 0.06, 0.03), mat.glow(0xf4ffb0, 2.4), [0.58, -0.35, 0.78]));
+    playBtn.position.set(0.55, -0.35, 0.75);
+    playBtn.add(mesh(new THREE.TorusGeometry(0.42, 0.035, 16, 64), mat.glow(LIME, 2.2)));
+    playBtn.add(mesh(new THREE.CircleGeometry(0.4, 48), mat.glass(0xcfc6ff, 0.35), [0, 0, -0.01]));
+    playBtn.add(mesh(extrude(tri, 0.06, 0.03), mat.glow(0xf4ffb0, 2.4), [0.03, 0, 0.03]));
+    g.add(playBtn);
+    g.userData.animate = (t) => {
+      let a;
+      if (t < 0.58) a = 0.02 + 0.53 * smooth(t / 0.58); // lifting
+      else if (t < 0.64) a = 0.55 * (1 - ((t - 0.58) / 0.06) ** 2); // the snap
+      else if (t < 0.74) a = 0.07 * Math.sin(Math.PI * ((t - 0.64) / 0.1)); // bounce
+      else a = 0.02 * smooth((t - 0.74) / 0.26);
+      hinge.rotation.z = Math.max(0, a);
+      // the play button jumps at the clack
+      const k = t > 0.6 && t < 0.8 ? Math.sin(Math.PI * ((t - 0.6) / 0.2)) : 0;
+      playBtn.scale.setScalar(1 + 0.12 * k);
+    };
     sparks(g, [[-1.2, 0.9, 0.2, 0.06], [1.3, 1.05, -0.2, 0.05, VIOLET], [-0.2, -1.45, 0.5, 0.05]]);
     g.rotation.set(0.08, -0.15, 0);
     return g;
@@ -296,7 +337,29 @@ const MODELS = {
     nib.position.set(0.25, 0.3, 0);
     g.add(nib);
     const curve = new THREE.CubicBezierCurve3(new V3(-1.3, -1.0, 0.35), new V3(-0.7, 0.9, 0.5), new V3(0.4, -1.5, 0.5), new V3(1.25, -0.35, 0.3));
-    g.add(mesh(new THREE.TubeGeometry(curve, 128, 0.038, 14), mat.glow(LIME, 2.4)));
+    const stroke = new THREE.TubeGeometry(curve, 128, 0.038, 14);
+    g.add(mesh(stroke, mat.glow(LIME, 2.4)));
+    const perSeg = 14 * 6, segs = 128;
+    const nibHome = nib.position.clone();
+    // from the nib's origin to its tip, in its (rotated) frame: (0, -1.1) turned by -0.5 rad
+    const tip = new V3(1.1 * Math.sin(-0.5), -1.1 * Math.cos(-0.5), 0);
+    g.userData.animate = (t) => {
+      const draw = t < 0.62 ? smooth(t / 0.62) : 1; // the stroke's head
+      const erase = t < 0.72 ? 0 : smooth((t - 0.72) / 0.28); // the stroke's tail
+      const a = Math.round(erase * segs), b = Math.round(draw * segs);
+      stroke.setDrawRange(a * perSeg, Math.max(0, b - a) * perSeg);
+      if (t < 0.66) {
+        const head = curve.getPoint(draw);
+        nib.position.copy(head).sub(tip).add(new V3(0, 0, 0.1));
+      } else {
+        // lift and glide back to the start of the curve, landing as the loop begins again
+        const k = smooth((t - 0.66) / 0.34);
+        const from = curve.getPoint(1).sub(tip), to = curve.getPoint(0).sub(tip);
+        nib.position.lerpVectors(from, to, k).add(new V3(0, 0.35 * Math.sin(Math.PI * k), 0.1));
+      }
+      void nibHome;
+    };
+    g.userData.poster = 0.62;
     const anchor = (p) => g.add(mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), mat.violetMetal(), [p.x, p.y, p.z], [0.4, 0.5, 0]));
     const handle = (a, b) => {
       g.add(mesh(tube([a, b], 0.012), mat.glow(VIOLET, 1.6)));
@@ -315,18 +378,36 @@ const MODELS = {
     const g = new THREE.Group();
     g.add(mesh(new THREE.SphereGeometry(0.96, 64, 48), new THREE.MeshBasicMaterial({ color: VIOLET, transparent: true, opacity: 0.14, side: THREE.BackSide, depthWrite: false }), [0, 0.28, 0]));
     const heights = [0.32, 0.55, 0.82];
-    heights.forEach((h, i) => {
+    const bars = heights.map((h, i) => {
       const x = (i - 1) * 0.3;
-      g.add(mesh(new THREE.BoxGeometry(0.17, h, 0.17), mat.glow(i === 2 ? LIME : 0xb7c44a, 1.2 + i * 0.5), [x, -0.3 + h / 2, 0]));
+      const geo = new THREE.BoxGeometry(0.17, h, 0.17);
+      geo.translate(0, h / 2, 0); // grow from the floor
+      const m = mesh(geo, mat.glow(i === 2 ? LIME : 0xb7c44a, 1.2 + i * 0.5), [x, -0.3, 0]);
+      g.add(m);
+      return m;
     });
     const line = [new V3(-0.55, -0.1, 0.18), new V3(-0.25, 0.12, 0.2), new V3(0.05, 0.08, 0.2), new V3(0.45, 0.62, 0.2)];
-    g.add(mesh(tube(line, 0.022), mat.glow(0xf4ffb0, 2.6)));
+    const lineGeo = tube(line, 0.022);
+    g.add(mesh(lineGeo, mat.glow(0xf4ffb0, 2.6)));
     const head = mesh(new THREE.ConeGeometry(0.07, 0.16, 16), mat.glow(0xf4ffb0, 2.6), [0.5, 0.7, 0.2], [0, 0, -0.75]);
     g.add(head);
+    const dust = new THREE.Group();
+    dust.position.y = 0.28;
     for (let i = 0; i < 14; i++) {
       const p = new V3().randomDirection().multiplyScalar(0.3 + Math.random() * 0.5);
-      g.add(mesh(new THREE.SphereGeometry(0.012 + Math.random() * 0.012, 8, 6), mat.glow(i % 2 ? VIOLET : LIME, 2.5), [p.x, p.y + 0.28, p.z]));
+      dust.add(mesh(new THREE.SphereGeometry(0.012 + Math.random() * 0.012, 8, 6), mat.glow(i % 2 ? VIOLET : LIME, 2.5), [p.x, p.y, p.z]));
     }
+    g.add(dust);
+    const lineSegs = 96 * 12 * 6; // tube(): 96 tubular × 12 radial segments
+    g.userData.animate = (t) => {
+      const fall = t > 0.86 ? smooth((t - 0.86) / 0.14) : 0; // everything settles back at the end
+      bars.forEach((b, i) => (b.scale.y = Math.max(0.12, smooth((t - i * 0.12) / 0.28) * (1 - fall))));
+      const draw = smooth((t - 0.42) / 0.3) * (1 - fall);
+      lineGeo.setDrawRange(0, Math.round(draw * lineSegs / 6) * 6);
+      head.scale.setScalar(draw > 0.97 ? 1 : 0.001);
+      dust.rotation.y = TAU * t;
+    };
+    g.userData.poster = 0.8;
     g.add(mesh(new THREE.SphereGeometry(1, 64, 48), mat.glass(0xcfc6ff, 0.22), [0, 0.28, 0]));
     const stand = new THREE.LatheGeometry(
       [new V2(0, -1.45), new V2(0.8, -1.45), new V2(0.82, -1.36), new V2(0.55, -1.25), new V2(0.3, -1.05), new V2(0.36, -0.86), new V2(0.62, -0.7), new V2(0.64, -0.6), new V2(0, -0.6)],
@@ -356,8 +437,10 @@ const MODELS = {
       tail.lineTo(0.06 * k * w, -h / 2 + 0.02);
       return [s, tail];
     };
+    const bubbles = [], typing = [];
     const addBubble = (w, h, pos, rot, flip, material) => {
       const b = new THREE.Group();
+      bubbles.push({ b, y: pos[1] });
       bubble(w, h, flip).forEach((sh) => b.add(mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 5, curveSegments: 24 }), material)));
       [-1, 0, 1].forEach((i) => b.add(mesh(new THREE.SphereGeometry(h * 0.09, 16, 12), mat.glow(LIME, 2.4), [i * w * 0.22, 0, 0.2])));
       b.position.set(...pos);
@@ -369,6 +452,15 @@ const MODELS = {
     addBubble(0.6, 0.38, [0.3, 0.98, -0.45], [0.2, -0.2, 0.1], true, mat.violetMetal());
     sparks(g, [[-1.1, -0.7, 0.3, 0.06], [1.15, 0.8, 0.1, 0.045, VIOLET], [-0.3, -1.05, 0.2, 0.05]]);
     g.rotation.set(0.05, 0.1, 0);
+    bubbles.forEach(({ b }) => b.children.slice(-3).forEach((d) => typing.push(d)));
+    const swirl = new THREE.Group();
+    bubbles.forEach(({ b }) => swirl.add(b));
+    g.add(swirl);
+    g.userData.animate = (t) => {
+      swirl.rotation.y = 0.32 * Math.sin(TAU * t);
+      bubbles.forEach(({ b, y }, i) => (b.position.y = y + 0.06 * Math.sin(TAU * (t + i / 3))));
+      typing.forEach((d, j) => d.scale.setScalar(1 + 0.7 * Math.max(0, Math.sin(TAU * (t * 2 - (j % 3) * 0.18)))));
+    };
     return g;
   },
 
@@ -377,6 +469,7 @@ const MODELS = {
     const g = new THREE.Group();
     const book = new THREE.Group();
     const cover = mat.violetMetal();
+    const writing = [];
     const page = (side, lift, material) => {
       const geo = new THREE.PlaneGeometry(0.95, 1.3, 32, 1);
       const pos = geo.attributes.position;
@@ -395,13 +488,17 @@ const MODELS = {
       c.rotation.y = side * -0.08;
       book.add(c);
       for (let k = 0; k < 4; k++) book.add(page(side, 0.012 * k, mat.paper()));
-      // glowing lines of writing
+      // glowing lines of writing (the right page's are written during the loop)
       for (let l = 0; l < 6; l++) {
         const len = 0.5 - ((l * 37) % 5) * 0.05;
         const x = side * (0.15 + len / 2);
         const zx = Math.abs(x) + 0.0;
         const z = 0.22 * Math.sin((Math.PI * zx) / 0.95) * (1 - zx / 1.9) + 0.05;
-        book.add(mesh(new THREE.BoxGeometry(len, 0.022, 0.01), mat.glow(LIME, side > 0 ? 1.9 : 1.1), [x, 0.42 - l * 0.16, z]));
+        const geo = new THREE.BoxGeometry(len, 0.022, 0.01);
+        if (side > 0) geo.translate(len / 2, 0, 0); // grows from the spine side, as it's written
+        const m = mesh(geo, mat.glow(LIME, side > 0 ? 1.9 : 1.1), [side > 0 ? 0.15 : x, 0.42 - l * 0.16, z]);
+        book.add(m);
+        if (side > 0) writing.push({ m, len, y: 0.42 - l * 0.16, z });
       }
     }
     book.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.42, 16), mat.darkMetal(), [0, 0, -0.03]));
@@ -421,6 +518,18 @@ const MODELS = {
     quill.rotation.set(0.2, -0.3, -0.55);
     quill.position.set(0.25, 0.15, 0.35);
     g.add(quill);
+    const quillHome = quill.position.clone();
+    g.userData.animate = (t) => {
+      const lines = writing.length;
+      const clear = t > 0.88 ? smooth((t - 0.88) / 0.12) : 0;
+      writing.forEach(({ m }, l) => (m.scale.x = Math.max(0.001, smooth((t * 1.05 - l * 0.13) / 0.13) * (1 - clear))));
+      // the quill follows the line being written: across the page, and down a line at a time
+      const f = Math.min(lines - 0.001, (t * 1.05) / 0.13);
+      const l = Math.floor(f), along = f - l;
+      quill.position.set(quillHome.x - 0.15 + along * 0.45, quillHome.y - l * 0.06, quillHome.z);
+      quill.rotation.z = -0.55 + 0.07 * Math.sin(TAU * 8 * t);
+    };
+    g.userData.poster = 0.8;
     sparks(g, [[0.02, -0.52, 0.55, 0.045], [-0.9, 0.8, 0, 0.06, VIOLET], [0.95, 0.9, -0.1, 0.05], [-0.6, 0.35, 0.3, 0.04]]);
     g.rotation.set(0.1, -0.12, 0);
     return g;
@@ -446,11 +555,11 @@ function buildScene(id) {
   return { scene, model };
 }
 
-function fitCamera(model) {
+function fitCamera(model, margin = 1.02) {
   const box = new THREE.Box3().setFromObject(model);
   const sphere = box.getBoundingSphere(new THREE.Sphere());
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
-  const dist = sphere.radius / Math.sin(THREE.MathUtils.degToRad(14)) * 1.02;
+  const dist = sphere.radius / Math.sin(THREE.MathUtils.degToRad(14)) * margin;
   const lift = model.userData.front ? 0 : dist * 0.12; // icons are seen from a little above
   camera.position.set(sphere.center.x, sphere.center.y + lift, sphere.center.z + dist);
   camera.lookAt(sphere.center);
@@ -464,10 +573,8 @@ const grab = () => {
   return c;
 };
 
-// Returns a webp data URL, cropped to the object (+ its glow) with a little air.
-window.renderIcon = async (id) => {
-  const { scene, model } = buildScene(id);
-  const camera = fitCamera(model);
+// One finished frame: the beauty pass over a bloom made from the glowing parts only.
+function composite(scene, model, camera) {
   renderer.render(scene, camera);
   const beauty = grab();
 
@@ -501,6 +608,17 @@ window.renderIcon = async (id) => {
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = "source-over";
   ctx.drawImage(beauty, 0, 0);
+  return out;
+}
+
+// Returns a webp data URL, cropped to the object (+ its glow) with a little air.
+window.renderIcon = async (id) => {
+  const { scene, model } = buildScene(id);
+  const camera = fitCamera(model);
+  model.userData.animate?.(model.userData.poster ?? 0);
+  model.updateMatrixWorld(true);
+  const out = composite(scene, model, camera);
+  const ctx = out.getContext("2d");
 
   // crop to what's visible
   const { data } = ctx.getImageData(0, 0, SIZE, SIZE);
@@ -532,5 +650,51 @@ window.renderIcon = async (id) => {
   }
   scene.traverse((o) => o.geometry?.dispose());
   return { url: crop.toDataURL("image/webp", 0.9), w: crop.width, h: crop.height, points };
+};
+// Renders one loop of the model's animation: `frames` frames, from its poster moment, cropped to one
+// shared box (the union of every frame, so nothing moves out of it) and packed side by side into a
+// strip `height` px tall. Also the poster frame alone at up to 720px: the still icon, which lines up
+// with the strip exactly.
+window.renderAnim = async (id, frames = 28, height = 400) => {
+  const { scene, model } = buildScene(id);
+  const animate = model.userData.animate;
+  const poster = model.userData.poster ?? 0;
+  const camera = fitCamera(model, 1.12);
+  const full = [];
+  for (let i = 0; i < frames; i++) {
+    animate?.((poster + i / frames) % 1);
+    model.updateMatrixWorld(true);
+    full.push(composite(scene, model, camera));
+  }
+  let x0 = SIZE, y0 = SIZE, x1 = 0, y1 = 0;
+  for (const c of full) {
+    const { data } = c.getContext("2d").getImageData(0, 0, SIZE, SIZE);
+    for (let y = 0; y < SIZE; y += 2)
+      for (let x = 0; x < SIZE; x += 2)
+        if (data[(y * SIZE + x) * 4 + 3] > 6) {
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+  }
+  const pad = 14;
+  x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad);
+  x1 = Math.min(SIZE, x1 + pad); y1 = Math.min(SIZE, y1 + pad);
+  const w = x1 - x0, h = y1 - y0;
+  const fh = height, fw = Math.round((w / h) * fh);
+  const strip = document.createElement("canvas");
+  strip.width = fw * frames;
+  strip.height = fh;
+  const sg = strip.getContext("2d");
+  sg.imageSmoothingQuality = "high";
+  full.forEach((c, i) => sg.drawImage(c, x0, y0, w, h, i * fw, 0, fw, fh));
+  const ps = Math.min(1, 720 / Math.max(w, h));
+  const still = document.createElement("canvas");
+  still.width = Math.round(w * ps);
+  still.height = Math.round(h * ps);
+  still.getContext("2d").drawImage(full[0], x0, y0, w, h, 0, 0, still.width, still.height);
+  scene.traverse((o) => o.geometry?.dispose());
+  return { strip: strip.toDataURL("image/webp", 0.8), still: still.toDataURL("image/webp", 0.9), w: still.width, h: still.height, frames, fw, fh };
 };
 window.ready = true;

@@ -1,0 +1,245 @@
+/* Kind words — one quote at a time, written large, swapped through smoke. */
+
+.testimonials {
+  position: relative;
+  padding-block: var(--section-pad);
+  padding-inline: var(--gutter);
+  background:
+    radial-gradient(
+      45% 55% at 75% 50%,
+      color-mix(in oklab, var(--color-purple) 20%, transparent),
+      transparent 70%
+    ),
+    var(--color-ink);
+  overflow: clip;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(2.5rem, 6vw, 7rem);
+  align-items: center;
+}
+
+/* ---- the side: heading and controls ------------------------------------------------------- */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2rem, 5vw, 3.5rem);
+}
+.eyebrow {
+  margin: 0 0 1rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--color-lime);
+}
+:global(html[lang="ar"]) .eyebrow {
+  letter-spacing: 0;
+  font-size: 0.9rem;
+}
+.title {
+  margin: 0;
+  font-size: clamp(2rem, 3.6vw, 3.4rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  color: var(--color-paper);
+}
+:global(html[lang="ar"]) .title {
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.counter {
+  min-inline-size: 5.5ch;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: color-mix(in oklab, var(--color-paper) 70%, transparent);
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+/* The time left on this quote. */
+.progress {
+  position: relative;
+  flex: 1;
+  max-inline-size: 12rem;
+  block-size: 2px;
+  margin-inline-end: 0.5rem;
+  background: color-mix(in oklab, var(--color-paper) 14%, transparent);
+  overflow: hidden;
+}
+.progress::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-lime);
+  box-shadow: 0 0 8px var(--color-lime);
+  transform: scaleX(var(--p, 0));
+  transform-origin: left;
+}
+:global([dir="rtl"]) .progress::after {
+  transform-origin: right;
+}
+.arrow {
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border: 1px solid
+    color-mix(in oklab, var(--color-violet-glow) 40%, transparent);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-paper);
+  font-size: 1.15rem;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out-expo),
+    color var(--dur-fast) var(--ease-out-expo),
+    border-color var(--dur-fast) var(--ease-out-expo);
+}
+.arrow:hover {
+  background: var(--color-lime);
+  border-color: var(--color-lime);
+  color: var(--color-ink);
+}
+.arrow:focus-visible {
+  outline: 2px solid var(--color-lime);
+  outline-offset: 3px;
+}
+.arrow:active {
+  transform: scale(0.94);
+}
+:global([dir="rtl"]) .arrow span {
+  display: inline-block;
+  transform: scaleX(-1);
+}
+
+/* ---- the quote -------------------------------------------------------------------------- */
+.stage {
+  position: relative;
+}
+/* The smoke rises from the quote: room above it and a little to the sides. */
+.smoke {
+  position: absolute;
+  inset: -55% -8% -8%;
+  z-index: 2;
+  inline-size: 116%;
+  block-size: 163%;
+  pointer-events: none;
+}
+.mark {
+  position: absolute;
+  inset-block-start: -0.35em;
+  inset-inline-start: -0.08em;
+  font-family: var(--font-book-latin), Georgia, serif;
+  font-size: clamp(8rem, 14vw, 13rem);
+  line-height: 1;
+  color: var(--color-lime);
+  opacity: 0.18;
+  text-shadow: 0 0 60px var(--color-lime);
+  pointer-events: none;
+}
+:global([dir="rtl"]) .mark {
+  transform: scaleX(-1);
+}
+
+/* All the quotes in one cell; only the current one shows. */
+.quotes {
+  display: grid;
+}
+.quote {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(1.5rem, 3vw, 2.25rem);
+  margin: 0;
+}
+.quote[data-on="false"] {
+  visibility: hidden;
+}
+.text {
+  margin: 0;
+  font-family: var(--font-book-latin), Georgia, serif;
+  font-size: clamp(1.8rem, 3.3vw, 3.1rem);
+  font-style: italic;
+  font-weight: 600;
+  line-height: 1.22;
+  color: var(--color-paper);
+  text-wrap: pretty;
+}
+:global(html[lang="ar"]) .text {
+  font-family: var(--font-book-arabic), "Times New Roman", serif;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.75;
+  font-size: clamp(1.6rem, 2.8vw, 2.6rem);
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 3.25rem;
+  block-size: 3.25rem;
+  border: 1px solid color-mix(in oklab, var(--color-lime) 55%, transparent);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in oklab, var(--color-lime) 30%, transparent),
+    var(--color-purple)
+  );
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--color-paper);
+  box-shadow: 0 0 24px -6px
+    color-mix(in oklab, var(--color-lime) 60%, transparent);
+}
+.name {
+  display: block;
+  font-size: 1.05rem;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--color-paper);
+}
+.role {
+  display: block;
+  margin-block-start: 0.2rem;
+  font-size: 0.9rem;
+  color: color-mix(in oklab, var(--color-paper) 62%, transparent);
+}
+
+/* ---- tablets & phones: quote first, then the controls -------------------------------------- */
+@media (max-width: 900px) {
+  .body {
+    grid-template-columns: 1fr;
+  }
+  .side {
+    display: contents;
+  }
+  .head {
+    order: 0;
+  }
+  .stage {
+    order: 1;
+    margin-block-start: 1rem;
+  }
+  .controls {
+    order: 2;
+  }
+}

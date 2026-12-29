@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import type { HeroCharacter } from "@/content/home";
 import { MagicPortrait } from "./magicPortrait";
+import { freshCanvas, whileNear } from "@/lib/whileNear";
 import { HERO_ASSETS } from "./heroAssets";
 import { HERO_PAUSE_EVENT } from "./HeroPauseButton";
 import styles from "./hero.module.css";
@@ -25,7 +26,8 @@ const AUTO_QUERY = "(max-width: 1099px), (hover: none), (pointer: coarse)";
 
 type Mode = "hover" | "auto";
 
-const variant = (id: string, wizard: boolean) => `/hero/${id}-${wizard ? "wizard" : "base"}`;
+const variant = (id: string, wizard: boolean) =>
+  `/hero/${id}-${wizard ? "wizard" : "base"}`;
 
 export function HeroStage({ characters, label, lang }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -46,15 +48,21 @@ export function HeroStage({ characters, label, lang }: Props) {
       const stage = stageRef.current!;
       const track = trackRef.current!;
       const section = stage.closest("section")!;
-      const cards = Array.from(stage.querySelectorAll<HTMLElement>("[data-card]"));
-      const labels = cards.map((c) => c.querySelector<HTMLElement>("[data-label]")!);
+      const cards = Array.from(
+        stage.querySelectorAll<HTMLElement>("[data-card]"),
+      );
+      const labels = cards.map((c) =>
+        c.querySelector<HTMLElement>("[data-label]")!,
+      );
       const reduced = prefersReducedMotion();
       const narrowQuery = window.matchMedia("(max-width: 767px)");
       const safe = contextSafe!;
 
       // Resting look per character: on desktop the developer rests as the wizard (a hint that the
       // others hide one too); on touch/narrow screens everyone starts human and then transforms.
-      const rest = characters.map((c) => mode === "hover" && Boolean(c.startsAsWizard));
+      const rest = characters.map(
+        (c) => mode === "hover" && Boolean(c.startsAsWizard),
+      );
       const look = [...rest]; // true = wizard
       const state = rest.map((r) => ({ progress: r ? 1 : 0 }));
       const portraits: (MagicPortrait | null)[] = cards.map(() => null);
@@ -65,11 +73,16 @@ export function HeroStage({ characters, label, lang }: Props) {
 
       // Only the image on show is exposed to screen readers, with the matching description.
       const syncImages = (i: number) => {
-        const imgs = cards[i].querySelectorAll<HTMLImageElement>("img[data-img]");
+        const imgs =
+          cards[i].querySelectorAll<HTMLImageElement>("img[data-img]");
         imgs.forEach((img) => {
           const isWizard = img.dataset.img === "wizard";
           const shown = isWizard === look[i];
-          img.alt = shown ? (isWizard ? characters[i].wizardAlt : characters[i].alt) : "";
+          img.alt = shown
+            ? isWizard
+              ? characters[i].wizardAlt
+              : characters[i].alt
+            : "";
           if (shown) img.removeAttribute("aria-hidden");
           else img.setAttribute("aria-hidden", "true");
         });
@@ -78,7 +91,9 @@ export function HeroStage({ characters, label, lang }: Props) {
       // JS takes over from the CSS pre-hydration guess: one label text, one visible image.
       cards.forEach((card, i) => {
         card.dataset.look = rest[i] ? "wizard" : "human";
-        labels[i].textContent = rest[i] ? characters[i].wizardRole : characters[i].role;
+        labels[i].textContent = rest[i]
+          ? characters[i].wizardRole
+          : characters[i].role;
         syncImages(i);
       });
 
@@ -95,29 +110,40 @@ export function HeroStage({ characters, label, lang }: Props) {
 
       // ---- the transformation --------------------------------------------------------------
       // Animate one character to human or wizard, label included. No-op if it's already there.
-      const setLook = safe((i: number, wizard: boolean, origin: [number, number] = [0.5, 0.55]) => {
-        if (look[i] === wizard) return;
-        look[i] = wizard;
-        cards[i].dataset.look = wizard ? "wizard" : "human";
-        syncImages(i);
-        const p = portraits[i];
-        if (p) p.origin = origin;
-        gsap.to(state[i], {
-          progress: wizard ? 1 : 0,
-          duration: reduced ? 0 : wizard ? 1.4 : 0.9,
-          ease: wizard ? "power1.inOut" : "power2.inOut",
-          overwrite: true,
-          onUpdate: () => {
-            if (portraits[i]) {
-              portraits[i]!.progress = state[i].progress;
-              dirty[i] = true;
-            }
-          },
-        });
-        const text = wizard ? characters[i].wizardRole : characters[i].role;
-        if (reduced) labels[i].textContent = text;
-        else gsap.to(labels[i], { duration: 0.9, scrambleText: { text, chars: SCRAMBLE_CHARS[lang], speed: 0.5 }, overwrite: true });
-      });
+      const setLook = safe(
+        (
+          i: number,
+          wizard: boolean,
+          origin: [number, number] = [0.5, 0.55],
+        ) => {
+          if (look[i] === wizard) return;
+          look[i] = wizard;
+          cards[i].dataset.look = wizard ? "wizard" : "human";
+          syncImages(i);
+          const p = portraits[i];
+          if (p) p.origin = origin;
+          gsap.to(state[i], {
+            progress: wizard ? 1 : 0,
+            duration: reduced ? 0 : wizard ? 1.4 : 0.9,
+            ease: wizard ? "power1.inOut" : "power2.inOut",
+            overwrite: true,
+            onUpdate: () => {
+              if (portraits[i]) {
+                portraits[i]!.progress = state[i].progress;
+                dirty[i] = true;
+              }
+            },
+          });
+          const text = wizard ? characters[i].wizardRole : characters[i].role;
+          if (reduced) labels[i].textContent = text;
+          else
+            gsap.to(labels[i], {
+              duration: 0.9,
+              scrambleText: { text, chars: SCRAMBLE_CHARS[lang], speed: 0.5 },
+              overwrite: true,
+            });
+        },
+      );
 
       const setActive = (i: number | null) => {
         cards.forEach((c, j) => (c.dataset.on = String(j === i)));
@@ -125,23 +151,37 @@ export function HeroStage({ characters, label, lang }: Props) {
         else stage.dataset.active = characters[i].id;
       };
 
-      const originFrom = (e: PointerEvent, card: HTMLElement): [number, number] => {
+      const originFrom = (
+        e: PointerEvent,
+        card: HTMLElement,
+      ): [number, number] => {
         const r = card.getBoundingClientRect();
-        return [(e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height];
+        return [
+          (e.clientX - r.left) / r.width,
+          1 - (e.clientY - r.top) / r.height,
+        ];
       };
 
       // ---- WebGL, after the page has loaded (the plain images carry first paint) --------------
+      // Alive only while the hero is near the screen (whileNear); each start is a new generation, so
+      // a portrait still loading when the hero is left is thrown away rather than shown.
+      let gen = 0;
       const initGL = safe(() => {
         if (reduced || disposed) return;
+        const mine = ++gen;
         cards.forEach(async (card, i) => {
-          const canvas = card.querySelector("canvas")!;
-          const shown = card.querySelector<HTMLImageElement>(`img[data-img="${look[i] ? "wizard" : "human"}"]`)!;
+          const canvas = freshCanvas(card.querySelector("canvas")!); // a released canvas can't work again
+          const shown = card.querySelector<HTMLImageElement>(
+            `img[data-img="${look[i] ? "wizard" : "human"}"]`,
+          )!;
           const src = shown.currentSrc || shown.src; // same size variant the browser already chose
           const width = src.match(/-(\d+)\.webp/)?.[1] ?? "1080";
           const id = characters[i].id;
           // Dev-only: /en?heroProgress=0.4 freezes every portrait mid-transformation for review
           // (and allows software WebGL, so headless screenshots can show it).
-          const frozen = process.env.NODE_ENV !== "production" && new URLSearchParams(location.search).get("heroProgress");
+          const frozen =
+            process.env.NODE_ENV !== "production" &&
+            new URLSearchParams(location.search).get("heroProgress");
           try {
             const p = new MagicPortrait(
               canvas,
@@ -158,7 +198,8 @@ export function HeroStage({ characters, label, lang }: Props) {
               depthBase: `${variant(id, false)}-depth.webp`,
               depthWizard: `${variant(id, true)}-depth.webp`,
             });
-            if (disposed) return p.destroy();
+            if (disposed || mine !== gen) return p.destroy();
+            if (p.lost) return void (card.dataset.gl = "off"); // lost while loading: keep the <img>
             if (frozen) state[i].progress = Number(frozen);
             p.progress = state[i].progress;
             portraits[i] = p;
@@ -169,14 +210,28 @@ export function HeroStage({ characters, label, lang }: Props) {
           }
         });
       });
+      const stopGL = () => {
+        gen++;
+        portraits.forEach((p, i) => {
+          p?.destroy();
+          portraits[i] = null;
+        });
+        cards.forEach((c) => (c.dataset.gl = "off"));
+      };
       // Idle-scheduled, and cancelled on unmount: two engines on one canvas would share its context.
       let cancelGL = () => {};
       const scheduleGL = () => {
+        const begin = () => {
+          cancelGL = whileNear(stage, () => {
+            initGL();
+            return stopGL;
+          });
+        };
         if ("requestIdleCallback" in window) {
-          const id = window.requestIdleCallback(initGL);
+          const id = window.requestIdleCallback(begin);
           cancelGL = () => window.cancelIdleCallback(id);
         } else {
-          const id = setTimeout(initGL, 200);
+          const id = setTimeout(begin, 200);
           cancelGL = () => clearTimeout(id);
         }
       };
@@ -189,12 +244,16 @@ export function HeroStage({ characters, label, lang }: Props) {
           gsap.ticker.remove(tick);
           window.removeEventListener("load", scheduleGL);
           cancelGL();
-          portraits.forEach((p) => p?.destroy());
+          stopGL();
           delete stage.dataset.active;
           cards.forEach((c) => delete c.dataset.on);
         },
       ];
-      const on = <K extends keyof HTMLElementEventMap>(el: HTMLElement, type: K, fn: (e: HTMLElementEventMap[K]) => void) => {
+      const on = <K extends keyof HTMLElementEventMap>(
+        el: HTMLElement,
+        type: K,
+        fn: (e: HTMLElementEventMap[K]) => void,
+      ) => {
         el.addEventListener(type, fn as EventListener);
         cleanups.push(() => el.removeEventListener(type, fn as EventListener));
       };
@@ -204,7 +263,10 @@ export function HeroStage({ characters, label, lang }: Props) {
       const scrollToCard = safe((i: number, smooth: boolean) => {
         const c = cards[i];
         const max = track.scrollWidth - track.clientWidth;
-        const left = Math.min(max, Math.max(0, c.offsetLeft - (track.clientWidth - c.clientWidth) / 2));
+        const left = Math.min(
+          max,
+          Math.max(0, c.offsetLeft - (track.clientWidth - c.clientWidth) / 2),
+        );
         if (!smooth || reduced) {
           track.scrollLeft = left;
           return;
@@ -239,13 +301,25 @@ export function HeroStage({ characters, label, lang }: Props) {
               cv.height = img.naturalHeight;
               const g = cv.getContext("2d", { willReadFrequently: true })!;
               g.drawImage(img, 0, 0);
-              hitMaps[i][k] = { w: cv.width, h: cv.height, a: g.getImageData(0, 0, cv.width, cv.height).data };
+              hitMaps[i][k] = {
+                w: cv.width,
+                h: cv.height,
+                a: g.getImageData(0, 0, cv.width, cv.height).data,
+              };
             };
             img.src = `/hero/${c.id}-${v}-hit.png`;
           }),
         );
-        const frameOf = cards.map((c) => c.querySelector<HTMLElement>(`.${styles.frame}`)!);
-        const order = cards.map((_, i) => i).sort((a, b) => Number(getComputedStyle(cards[b]).zIndex || 0) - Number(getComputedStyle(cards[a]).zIndex || 0));
+        const frameOf = cards.map((c) =>
+          c.querySelector<HTMLElement>(`.${styles.frame}`)!,
+        );
+        const order = cards
+          .map((_, i) => i)
+          .sort(
+            (a, b) =>
+              Number(getComputedStyle(cards[b]).zIndex || 0) -
+              Number(getComputedStyle(cards[a]).zIndex || 0),
+          );
         const hitTest = (e: PointerEvent) => {
           for (const i of order) {
             const r = frameOf[i].getBoundingClientRect();
@@ -254,7 +328,10 @@ export function HeroStage({ characters, label, lang }: Props) {
             if (u < 0 || u >= 1 || v < 0 || v >= 1) continue;
             const map = hitMaps[i][look[i] ? 1 : 0];
             if (!map) return i; // mask not loaded yet: fall back to the box
-            const alpha = map.a[(Math.floor(v * map.h) * map.w + Math.floor(u * map.w)) * 4];
+            const alpha =
+              map.a[
+                (Math.floor(v * map.h) * map.w + Math.floor(u * map.w)) * 4
+              ];
             if (alpha > 90) return i;
           }
           return -1;
@@ -263,17 +340,30 @@ export function HeroStage({ characters, label, lang }: Props) {
         let hovered = -1;
         const enter = (i: number, e: PointerEvent) => {
           setActive(i);
-          cards.forEach((_, j) => setLook(j, j === i, j === i ? originFrom(e, frameOf[i]) : undefined));
+          cards.forEach((_, j) =>
+            setLook(
+              j,
+              j === i,
+              j === i ? originFrom(e, frameOf[i]) : undefined,
+            ),
+          );
         };
         const leave = (i: number, e: PointerEvent | null) => {
           setActive(null);
-          cards.forEach((_, j) => setLook(j, rest[j], j === i && e ? originFrom(e, frameOf[i]) : undefined));
+          cards.forEach((_, j) =>
+            setLook(
+              j,
+              rest[j],
+              j === i && e ? originFrom(e, frameOf[i]) : undefined,
+            ),
+          );
         };
         const retarget = (e: PointerEvent) => {
           const i = hitTest(e);
           if (i === hovered) {
             const p = i >= 0 ? portraits[i] : null;
-            if (p && state[i].progress > 0 && state[i].progress < 1) p.origin = originFrom(e, frameOf[i]);
+            if (p && state[i].progress > 0 && state[i].progress < 1)
+              p.origin = originFrom(e, frameOf[i]);
             return;
           }
           const prev = hovered;
@@ -312,7 +402,10 @@ export function HeroStage({ characters, label, lang }: Props) {
           const follow = () => {
             cur.forEach((c, i) => {
               const t = target[i];
-              const dx = t.x - c.x, dy = t.y - c.y, drx = t.rx - c.rx, dry = t.ry - c.ry;
+              const dx = t.x - c.x,
+                dy = t.y - c.y,
+                drx = t.rx - c.rx,
+                dry = t.ry - c.ry;
               const moving = Math.abs(dx) + Math.abs(dy) > 0.0005;
               const turning = Math.abs(drx) + Math.abs(dry) > 0.005;
               if (moving) {
@@ -326,7 +419,8 @@ export function HeroStage({ characters, label, lang }: Props) {
               // The whole portrait drifts a few pixels toward the pointer and the hovered one turns
               // slightly; nothing inside the image is warped.
               if (moving || turning)
-                frameOf[i].style.transform = `perspective(900px) translate3d(${(c.x * 12).toFixed(2)}px, ${(-c.y * 7 - c.rx * 0.8).toFixed(2)}px, 0) rotateX(${c.rx.toFixed(3)}deg) rotateY(${c.ry.toFixed(3)}deg)`;
+                frameOf[i].style.transform =
+                  `perspective(900px) translate3d(${(c.x * 12).toFixed(2)}px, ${(-c.y * 7 - c.rx * 0.8).toFixed(2)}px, 0) rotateX(${c.rx.toFixed(3)}deg) rotateY(${c.ry.toFixed(3)}deg)`;
             });
           };
           gsap.ticker.add(follow);
@@ -346,7 +440,8 @@ export function HeroStage({ characters, label, lang }: Props) {
       let inView = true;
       let holdUntil = 0;
 
-      const running = () => !paused && inView && !document.hidden && performance.now() >= holdUntil;
+      const running = () =>
+        !paused && inView && !document.hidden && performance.now() >= holdUntil;
 
       const next = safe(() => {
         pending?.kill();
@@ -360,7 +455,8 @@ export function HeroStage({ characters, label, lang }: Props) {
         current = i;
         if (narrow) {
           scrollToCard(i, true);
-          if (prev >= 0 && prev !== i) gsap.delayedCall(0.7, () => setLook(prev, false));
+          if (prev >= 0 && prev !== i)
+            gsap.delayedCall(0.7, () => setLook(prev, false));
         } else if (prev >= 0 && prev !== i) {
           setLook(prev, false);
         }
@@ -391,7 +487,10 @@ export function HeroStage({ characters, label, lang }: Props) {
         }),
       );
 
-      const io = new IntersectionObserver(([entry]) => (inView = entry.isIntersecting), { threshold: 0.25 });
+      const io = new IntersectionObserver(
+        ([entry]) => (inView = entry.isIntersecting),
+        { threshold: 0.25 },
+      );
       io.observe(stage);
       const onPause = (e: Event) => {
         paused = (e as CustomEvent<{ paused: boolean }>).detail.paused;
@@ -412,7 +511,14 @@ export function HeroStage({ characters, label, lang }: Props) {
     <div ref={stageRef} className={styles.stage}>
       {/* Physical order (writer · developer · designer) is the same in both languages.
           Focusable because it scrolls sideways on phones (arrow keys then move the slider). */}
-      <div ref={trackRef} className={styles.track} dir="ltr" role="group" aria-label={label} tabIndex={0}>
+      <div
+        ref={trackRef}
+        className={styles.track}
+        dir="ltr"
+        role="group"
+        aria-label={label}
+        tabIndex={0}
+      >
         {characters.map((c) => {
           const wizardFirst = Boolean(c.startsAsWizard);
           const human = variant(c.id, false);
@@ -424,7 +530,12 @@ export function HeroStage({ characters, label, lang }: Props) {
               data-card
               data-id={c.id}
               data-wizard-first={wizardFirst || undefined}
-              style={{ "--ar": HERO_ASSETS[c.id].ar, "--hf": HERO_ASSETS[c.id].hf } as React.CSSProperties}
+              style={
+                {
+                  "--ar": HERO_ASSETS[c.id].ar,
+                  "--hf": HERO_ASSETS[c.id].hf,
+                } as React.CSSProperties
+              }
             >
               <div className={styles.frame}>
                 {/* Pre-optimised WebP with alpha. Which one shows first is decided in CSS by screen
@@ -460,9 +571,16 @@ export function HeroStage({ characters, label, lang }: Props) {
                 />
                 <canvas className={styles.canvas} aria-hidden="true" />
               </div>
-              <figcaption className={styles.label} dir={lang === "ar" ? "rtl" : "ltr"}>
+              <figcaption
+                className={styles.label}
+                dir={lang === "ar" ? "rtl" : "ltr"}
+              >
                 <span data-label>{c.role}</span>
-                {wizardFirst && <span className={styles.labelWizardFirst}>{c.wizardRole}</span>}
+                {wizardFirst && (
+                  <span className={styles.labelWizardFirst}>
+                    {c.wizardRole}
+                  </span>
+                )}
               </figcaption>
             </figure>
           );

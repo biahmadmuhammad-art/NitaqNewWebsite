@@ -18,7 +18,15 @@ const SCRAMBLE_CHARS = { en: "{}[]/#01", ar: "ابتثجحخدذرزسشصضطظ
 // - Drag the front card sideways to reach the next (or previous) service, or click a card behind.
 // - The front card turns toward the pointer; inside it, the 3D-rendered symbol floats on its own
 //   layer above the card's art, so they move at different depths — all within the card.
-export function ServicesDeck({ items, lang, header }: { items: ServiceItem[]; lang: "en" | "ar"; header: React.ReactNode }) {
+export function ServicesDeck({
+  items,
+  lang,
+  header,
+}: {
+  items: ServiceItem[];
+  lang: "en" | "ar";
+  header: React.ReactNode;
+}) {
   const [active, setActive] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const selectRef = useRef<(i: number) => void>(() => {});
@@ -28,8 +36,12 @@ export function ServicesDeck({ items, lang, header }: { items: ServiceItem[]; la
     (_ctx, contextSafe) => {
       const root = rootRef.current!;
       const deck = root.querySelector<HTMLElement>("[data-deck]")!;
-      const cards = Array.from(root.querySelectorAll<HTMLElement>("[data-card]"));
-      const inners = cards.map((c) => c.querySelector<HTMLElement>("[data-inner]")!);
+      const cards = Array.from(
+        root.querySelectorAll<HTMLElement>("[data-card]"),
+      );
+      const inners = cards.map((c) =>
+        c.querySelector<HTMLElement>("[data-inner]")!,
+      );
       const reduced = prefersReducedMotion();
       const dir = lang === "ar" ? -1 : 1; // "after" lies toward the reading direction
       const n = cards.length;
@@ -37,12 +49,22 @@ export function ServicesDeck({ items, lang, header }: { items: ServiceItem[]; la
 
       // Card i's step from the front card a, wrapping around: −3…3 for seven cards.
       const half = Math.floor(n / 2);
-      const stepOf = (i: number, a: number) => ((((i - a) % n) + n + half) % n) - half;
-      const X = [0, 30, 52, 72], R = [0, 5, 9, 13], S = [1, 0.9, 0.82, 0.75], Y = [0, 3, 6, 10];
+      const stepOf = (i: number, a: number) =>
+        ((((i - a) % n) + n + half) % n) - half;
+      const X = [0, 30, 52, 72],
+        R = [0, 5, 9, 13],
+        S = [1, 0.9, 0.82, 0.75],
+        Y = [0, 3, 6, 10];
       const place = (d: number) => {
         const k = Math.min(Math.abs(d), 3);
         const s = Math.sign(d) * dir;
-        return { x: 0, xPercent: s * X[k], yPercent: Y[k], rotation: s * R[k], scale: S[k] };
+        return {
+          x: 0,
+          xPercent: s * X[k],
+          yPercent: Y[k],
+          rotation: s * R[k],
+          scale: S[k],
+        };
       };
       const steps = cards.map(() => 0);
       const layout = (a: number, dur: number) =>
@@ -63,20 +85,47 @@ export function ServicesDeck({ items, lang, header }: { items: ServiceItem[]; la
               .set(c, place(d))
               .to(c, { autoAlpha: 1, duration: 0.35 * dur });
           } else {
-            gsap.to(c, { ...place(d), autoAlpha: 1, duration: 0.65 * dur, ease: "power3.out", overwrite: true });
+            gsap.to(c, {
+              ...place(d),
+              autoAlpha: 1,
+              duration: 0.65 * dur,
+              ease: "power3.out",
+              overwrite: true,
+            });
           }
         });
 
       scrambleRef.current = (el, text) => {
         if (reduced) return;
-        gsap.to(el, { duration: 0.8, scrambleText: { text, chars: SCRAMBLE_CHARS[lang], speed: 0.5 }, overwrite: true });
+        gsap.to(el, {
+          duration: 0.8,
+          scrambleText: { text, chars: SCRAMBLE_CHARS[lang], speed: 0.5 },
+          overwrite: true,
+        });
       };
 
       const pull = contextSafe!((i: number) => {
         if (i === current) return;
-        if (current >= 0) gsap.to(inners[current], { rotationX: 0, rotationY: 0, duration: 0.4, overwrite: true });
+        if (current >= 0)
+          gsap.to(inners[current], {
+            rotationX: 0,
+            rotationY: 0,
+            duration: 0.4,
+            overwrite: true,
+          });
         current = i;
         layout(i, reduced ? 0 : 1);
+        // The front card's symbol comes alive: its animation strip loads now (only for cards that
+        // are brought forward) and takes over from the still once it's ready.
+        const anim = cards[i].querySelector<HTMLImageElement>("[data-anim]");
+        if (anim && !reduced && !anim.getAttribute("src")) {
+          anim.addEventListener(
+            "load",
+            () => (cards[i].dataset.anim = "ready"),
+            { once: true },
+          );
+          anim.src = anim.dataset.anim!;
+        }
         const title = cards[i].querySelector<HTMLElement>("[data-title]");
         if (title) scrambleRef.current(title, items[i].card);
       });
@@ -92,27 +141,43 @@ export function ServicesDeck({ items, lang, header }: { items: ServiceItem[]; la
       pull(0);
 
       const offs: (() => void)[] = [];
-      const on = <K extends keyof HTMLElementEventMap>(el: HTMLElement, type: K, fn: (e: HTMLElementEventMap[K]) => void) => {
+      const on = <K extends keyof HTMLElementEventMap>(
+        el: HTMLElement,
+        type: K,
+        fn: (e: HTMLElementEventMap[K]) => void,
+      ) => {
         el.addEventListener(type, fn as EventListener);
         offs.push(() => el.removeEventListener(type, fn as EventListener));
       };
 
       // ---- drag the front card: far or fast enough → the next / previous service -------------
-      let drag: { id: number; x0: number; t0: number; dx: number } | null = null;
+      let drag: { id: number; x0: number; t0: number; dx: number } | null =
+        null;
       let justDragged = false;
       on(deck, "pointerdown", (e) => {
         const card = (e.target as Element).closest<HTMLElement>("[data-card]");
         if (!card || cards.indexOf(card) !== current || e.button !== 0) return;
         drag = { id: e.pointerId, x0: e.clientX, t0: performance.now(), dx: 0 };
         card.setPointerCapture(e.pointerId);
-        gsap.to(inners[current], { rotationX: 0, rotationY: 0, duration: 0.3, overwrite: true });
+        gsap.to(inners[current], {
+          rotationX: 0,
+          rotationY: 0,
+          duration: 0.3,
+          overwrite: true,
+        });
       });
       on(deck, "pointermove", (e) => {
         if (!drag || e.pointerId !== drag.id) return;
         const dx = e.clientX - drag.x0;
         drag.dx = dx;
         if (Math.abs(dx) > 6) deck.dataset.dragging = "true";
-        gsap.to(cards[current], { x: dx, rotation: dx * 0.04, duration: 0.2, ease: "power2.out", overwrite: true });
+        gsap.to(cards[current], {
+          x: dx,
+          rotation: dx * 0.04,
+          duration: 0.2,
+          ease: "power2.out",
+          overwrite: true,
+        });
       });
       const release = (e: PointerEvent) => {
         if (!drag || e.pointerId !== drag.id) return;
@@ -121,7 +186,9 @@ export function ServicesDeck({ items, lang, header }: { items: ServiceItem[]; la
         justDragged = deck.dataset.dragging === "true";
         delete deck.dataset.dragging;
         const speed = Math.abs(dx) / Math.max(performance.now() - t0, 1); // px per ms
-        const far = Math.abs(dx) > cards[current].offsetWidth * 0.22 || (speed > 0.6 && Math.abs(dx) > 24);
+        const far =
+          Math.abs(dx) > cards[current].offsetWidth * 0.22 ||
+          (speed > 0.6 && Math.abs(dx) > 24);
         const next = (current + (far ? (dx < 0 ? 1 : -1) * dir : 0) + n) % n;
         if (next !== current) select(next);
         else layout(current, reduced ? 0 : 1); // snap back
@@ -142,15 +209,29 @@ export function ServicesDeck({ items, lang, header }: { items: ServiceItem[]; la
         on(deck, "pointermove", (e) => {
           if (drag || current < 0 || e.pointerType !== "mouse") return;
           const r = cards[current].getBoundingClientRect();
-          const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) - 0.5;
-          const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) - 0.5;
-          gsap.to(inners[current], { rotationY: x * 14, rotationX: -y * 10, duration: 0.7, ease: "power3", overwrite: "auto" });
+          const x =
+            Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) - 0.5;
+          const y =
+            Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) - 0.5;
+          gsap.to(inners[current], {
+            rotationY: x * 14,
+            rotationX: -y * 10,
+            duration: 0.7,
+            ease: "power3",
+            overwrite: "auto",
+          });
           inners[current].style.setProperty("--px", x.toFixed(3));
           inners[current].style.setProperty("--py", y.toFixed(3));
         });
         on(deck, "pointerleave", () => {
           if (current < 0) return;
-          gsap.to(inners[current], { rotationX: 0, rotationY: 0, duration: 0.8, ease: "power3", overwrite: "auto" });
+          gsap.to(inners[current], {
+            rotationX: 0,
+            rotationY: 0,
+            duration: 0.8,
+            ease: "power3",
+            overwrite: "auto",
+          });
           inners[current].style.setProperty("--px", "0");
           inners[current].style.setProperty("--py", "0");
         });
@@ -186,6 +267,21 @@ export function ServicesDeck({ items, lang, header }: { items: ServiceItem[]; la
                     alt=""
                     draggable={false}
                   />
+                  {/* The animation: an animated WebP of the same frames, same box as the still. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element -- an animated WebP, loaded only when its card comes forward */}
+                  <img
+                    className={styles.iconAnim}
+                    data-anim={`/services/${s.id}-anim.webp`}
+                    width={SERVICE_ICONS[s.id].w}
+                    height={SERVICE_ICONS[s.id].h}
+                    alt=""
+                    aria-hidden="true"
+                    draggable={false}
+                    // the still's proportions, so the frames line up over it exactly
+                    style={{
+                      aspectRatio: `${SERVICE_ICONS[s.id].w} / ${SERVICE_ICONS[s.id].h}`,
+                    }}
+                  />
                   <span className={styles.dust}>
                     {Array.from({ length: 8 }, (_, i) => (
                       <i key={i} style={{ "--i": i } as React.CSSProperties} />
@@ -193,7 +289,10 @@ export function ServicesDeck({ items, lang, header }: { items: ServiceItem[]; la
                   </span>
                 </div>
                 {(["tl", "tr", "bl", "br"] as const).map((corner) => (
-                  <span key={corner} className={`${styles.index} ${styles[corner]}`}>
+                  <span
+                    key={corner}
+                    className={`${styles.index} ${styles[corner]}`}
+                  >
                     <span className={styles.indexNumeral}>{s.numeral}</span>
                     <ServiceSuit id={s.id} />
                   </span>
@@ -220,8 +319,18 @@ export function ServicesDeck({ items, lang, header }: { items: ServiceItem[]; la
                   className={styles.trigger}
                   aria-expanded={on}
                   aria-controls={`svc-desc-${s.id}`}
-                  onMouseEnter={(e) => choose(i, e.currentTarget.querySelector<HTMLElement>("[data-name]"))}
-                  onFocus={(e) => choose(i, e.currentTarget.querySelector<HTMLElement>("[data-name]"))}
+                  onMouseEnter={(e) =>
+                    choose(
+                      i,
+                      e.currentTarget.querySelector<HTMLElement>("[data-name]"),
+                    )
+                  }
+                  onFocus={(e) =>
+                    choose(
+                      i,
+                      e.currentTarget.querySelector<HTMLElement>("[data-name]"),
+                    )
+                  }
                   onClick={() => choose(i)}
                 >
                   <span className={styles.itemNumeral}>{s.numeral}</span>

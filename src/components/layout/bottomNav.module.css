@@ -1,0 +1,228 @@
+/* The floating bottom menu (after a-lign.studio): a frosted bar that opens a panel upward. */
+
+.root {
+  position: fixed;
+  inset-inline: 0;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 900;
+  display: flex;
+  justify-content: center;
+  padding-inline: 1rem;
+  pointer-events: none;
+  transform: translateY(160%);
+  transition: transform 0.7s var(--ease-out-expo);
+}
+.root[data-shown="true"] {
+  transform: none;
+}
+
+.shell {
+  position: relative;
+  inline-size: min(100%, 30rem);
+  pointer-events: auto;
+  border: 1px solid
+    color-mix(in oklab, var(--color-violet-glow) 30%, transparent);
+  border-radius: 14px;
+  /* frosted glass: mostly see-through, the page under it heavily blurred */
+  background: color-mix(in oklab, #120f22 42%, transparent);
+  backdrop-filter: blur(26px) saturate(1.7) brightness(0.85);
+  box-shadow:
+    0 20px 50px -20px rgb(0 0 0 / 0.8),
+    inset 0 1px 0 color-mix(in oklab, var(--color-paper) 8%, transparent);
+  overflow: hidden;
+  transition:
+    border-color var(--dur-slow) var(--ease-out-expo),
+    background-color var(--dur-slow) var(--ease-out-expo);
+}
+.root[data-open="true"] .shell {
+  border-color: color-mix(in oklab, var(--color-lime) 35%, transparent);
+  background: color-mix(
+    in oklab,
+    #120f22 70%,
+    transparent
+  ); /* open: blurred, and dark enough that the page doesn't read through */
+  backdrop-filter: blur(40px) saturate(1.5) brightness(0.7);
+}
+
+/* The panel: grows upward out of the bar. */
+.panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.6s var(--ease-out-expo);
+}
+.root[data-open="true"] .panel {
+  grid-template-rows: 1fr;
+}
+.links,
+.panelFoot {
+  min-block-size: 0;
+  overflow: hidden;
+}
+.panel > * {
+  grid-row: 1;
+}
+.panel {
+  grid-template-columns: 1fr;
+}
+.links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+.root[data-open="true"] .links {
+  padding-block: 1.75rem 0.75rem;
+}
+.link {
+  display: inline-block;
+  padding-block: 0.12em;
+  font-size: clamp(1.9rem, 5vw, 2.6rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: color-mix(in oklab, var(--color-paper) 88%, transparent);
+  text-decoration: none;
+  transition:
+    color var(--dur-fast) var(--ease-out-expo),
+    text-shadow var(--dur-fast) var(--ease-out-expo);
+}
+:global(html[lang="ar"]) .link {
+  letter-spacing: 0;
+  line-height: 1.45;
+  font-size: clamp(1.6rem, 4.4vw, 2.2rem);
+}
+.link:hover,
+.link:focus-visible {
+  color: var(--color-lime);
+  text-shadow: 0 0 24px color-mix(in oklab, var(--color-lime) 50%, transparent);
+  outline: none;
+}
+.panelFoot {
+  display: flex;
+  justify-content: center;
+}
+.root[data-open="true"] .panelFoot {
+  padding-block-end: 1rem;
+}
+/* the panel is a stack of two rows once open */
+.root[data-open="true"] .panel {
+  grid-template-rows: 1fr auto;
+}
+.root[data-open="true"] .panelFoot {
+  grid-row: 2;
+}
+
+/* The bar. */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem;
+}
+.menuBtn,
+.plus {
+  display: grid;
+  place-items: center;
+  block-size: 2.6rem;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--color-paper) 9%, transparent);
+  color: var(--color-paper);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out-expo),
+    color var(--dur-fast) var(--ease-out-expo);
+}
+.menuBtn {
+  min-inline-size: 5.25rem;
+  padding-inline: 0.9rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+:global(html[lang="ar"]) .menuBtn {
+  letter-spacing: 0;
+  font-size: 0.92rem;
+}
+.plus {
+  inline-size: 2.6rem;
+}
+.menuBtn:hover,
+.plus:hover {
+  background: color-mix(in oklab, var(--color-paper) 16%, transparent);
+}
+.menuBtn:focus-visible,
+.cta:focus-visible,
+.logo:focus-visible {
+  outline: 2px solid var(--color-lime);
+  outline-offset: 2px;
+}
+/* + that turns into × */
+.plus span {
+  position: relative;
+  inline-size: 0.8rem;
+  block-size: 0.8rem;
+  transition: transform 0.5s var(--ease-out-expo);
+}
+.plus span::before,
+.plus span::after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  block-size: 1.5px;
+  margin-block-start: -0.75px;
+  background: currentColor;
+}
+.plus span::after {
+  transform: rotate(90deg);
+}
+.root[data-open="true"] .plus span {
+  transform: rotate(135deg);
+}
+
+.logo {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+}
+.logo img {
+  display: block;
+  block-size: 1.4rem;
+  inline-size: auto;
+}
+
+.cta {
+  display: grid;
+  place-items: center;
+  block-size: 2.6rem;
+  padding-inline: 1.1rem;
+  border-radius: 8px;
+  background: var(--color-lime);
+  color: var(--color-ink);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: box-shadow var(--dur-slow) var(--ease-out-expo);
+}
+:global(html[lang="ar"]) .cta {
+  letter-spacing: 0;
+  font-size: 0.92rem;
+}
+.cta:hover {
+  box-shadow: 0 0 30px 2px
+    color-mix(in oklab, var(--color-lime) 45%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root,
+  .panel,
+  .plus span {
+    transition: none;
+  }
+}

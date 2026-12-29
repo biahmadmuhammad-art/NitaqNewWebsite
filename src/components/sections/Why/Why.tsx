@@ -7,7 +7,13 @@ import styles from "./why.module.css";
 // Why Nitaq: the four differentiators around an old spellbook, the numbers, and a call to act.
 export function Why({ lang, ...content }: WhyContent & { lang: Locale }) {
   return (
-    <section className={`${styles.why} ${bookLatin.variable} ${bookArabic.variable}`} aria-labelledby="why-title">
+    <section
+      id="why"
+      className={`${styles.why} ${bookLatin.variable} ${bookArabic.variable}`}
+      aria-labelledby="why-title"
+    >
+      <span className={styles.dimVeil} aria-hidden="true" />
+      <span className={styles.lightLayer} aria-hidden="true" />
       <span className={styles.motes} aria-hidden="true">
         {Array.from({ length: 14 }, (_, i) => (
           <i key={i} style={{ "--i": i } as React.CSSProperties} />

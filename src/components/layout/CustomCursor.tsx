@@ -14,7 +14,10 @@ const HAND = (() => {
   const dx = WAND_IMG.grip[0] * S - TIP[0],
     dy = WAND_IMG.grip[1] * S - TIP[1];
   const a = (WAND_TILT * Math.PI) / 180;
-  return [TIP[0] + dx * Math.cos(a) - dy * Math.sin(a), TIP[1] + dx * Math.sin(a) + dy * Math.cos(a)];
+  return [
+    TIP[0] + dx * Math.cos(a) - dy * Math.sin(a),
+    TIP[1] + dx * Math.sin(a) + dy * Math.cos(a),
+  ];
 })();
 
 const INTERACTIVE = "a, button, [role='button'], [data-cursor], label, summary";
@@ -43,7 +46,9 @@ export function CustomCursor() {
     const root = document.documentElement;
     root.classList.add("has-cursor");
 
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     const ringX = gsap.quickTo(ring, "x", {
       duration: reduced ? 0 : 0.18,
       ease: "power3",
@@ -77,7 +82,9 @@ export function CustomCursor() {
       s.className = "cursor-spark";
       s.style.left = `${x}px`;
       s.style.top = `${y}px`;
-      const a = burst ? Math.random() * Math.PI * 2 : Math.PI / 2 + (Math.random() - 0.5) * 1.6;
+      const a = burst
+        ? Math.random() * Math.PI * 2
+        : Math.PI / 2 + (Math.random() - 0.5) * 1.6;
       const d = burst ? 26 + Math.random() * 22 : 14 + Math.random() * 18;
       s.style.setProperty("--dx", `${(Math.cos(a) * d).toFixed(1)}px`);
       s.style.setProperty("--dy", `${(Math.sin(a) * d).toFixed(1)}px`);
@@ -91,15 +98,23 @@ export function CustomCursor() {
     const star = wand.querySelector<HTMLElement>(".cursor-wand-tip")!;
     const burst = () => {
       const r = star.getBoundingClientRect();
-      for (let k = 0; k < 10; k++) spark(r.left + r.width / 2, r.top + r.height / 2, true);
+      for (let k = 0; k < 10; k++)
+        spark(r.left + r.width / 2, r.top + r.height / 2, true);
     };
-    gsap.set(arm, { transformOrigin: `${HAND[0].toFixed(1)}px ${HAND[1].toFixed(1)}px` });
+    gsap.set(arm, {
+      transformOrigin: `${HAND[0].toFixed(1)}px ${HAND[1].toFixed(1)}px`,
+    });
     const cast = gsap
       .timeline({ paused: true })
       .to(arm, { rotation: 28, y: -12, duration: 0.2, ease: "power2.out" })
       .to(arm, { rotation: -32, y: 8, duration: 0.12, ease: "power3.in" })
       .add(burst)
-      .to(arm, { rotation: 0, y: 0, duration: 0.7, ease: "elastic.out(1, 0.4)" });
+      .to(arm, {
+        rotation: 0,
+        y: 0,
+        duration: 0.7,
+        ease: "elastic.out(1, 0.4)",
+      });
     const flick = () => {
       if (reduced) return;
       if (!cast.isActive() || cast.progress() > 0.55) cast.restart();
@@ -143,7 +158,8 @@ export function CustomCursor() {
     const down = (e: PointerEvent) => {
       ring.dataset.down = "true";
       if (wandOn) {
-        if (reduced) for (let k = 0; k < 9; k++) spark(e.clientX, e.clientY, true);
+        if (reduced)
+          for (let k = 0; k < 9; k++) spark(e.clientX, e.clientY, true);
         flick();
       }
     };
@@ -169,7 +185,12 @@ export function CustomCursor() {
     <>
       <div ref={ringRef} className="cursor-ring" aria-hidden="true" />
       <div ref={dotRef} className="cursor-dot" aria-hidden="true" />
-      <div ref={wandRef} className="cursor-wand" aria-hidden="true" style={{ marginLeft: -TIP[0], marginTop: -TIP[1] }}>
+      <div
+        ref={wandRef}
+        className="cursor-wand"
+        aria-hidden="true"
+        style={{ marginLeft: -TIP[0], marginTop: -TIP[1] }}
+      >
         <div ref={armRef} className="cursor-wand-arm">
           {/* eslint-disable-next-line @next/next/no-img-element -- a cursor sprite, not content */}
           <img
@@ -178,10 +199,16 @@ export function CustomCursor() {
             width={Math.round(WAND_IMG.w * S)}
             height={WAND_H}
             draggable={false}
-            style={{ transform: `rotate(${WAND_TILT}deg)`, transformOrigin: `${TIP[0]}px ${TIP[1]}px` }}
+            style={{
+              transform: `rotate(${WAND_TILT}deg)`,
+              transformOrigin: `${TIP[0]}px ${TIP[1]}px`,
+            }}
           />
           {/* the tip, rotated with the wand: where the sparks of a cast burst from */}
-          <span className="cursor-wand-tip" style={{ left: TIP[0], top: TIP[1] }} />
+          <span
+            className="cursor-wand-tip"
+            style={{ left: TIP[0], top: TIP[1] }}
+          />
         </div>
       </div>
     </>

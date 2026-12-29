@@ -9,16 +9,34 @@ import styles from "./logos.module.css";
 // Placeholder marks: five simple shapes cycling, echoing the ornaments' geometry.
 const SHAPES = [
   <circle key="c" cx="12" cy="12" r="8" />,
-  <rect key="d" x="6" y="6" width="12" height="12" transform="rotate(45 12 12)" />,
+  <rect
+    key="d"
+    x="6"
+    y="6"
+    width="12"
+    height="12"
+    transform="rotate(45 12 12)"
+  />,
   <path key="t" d="M12 4 21 19H3Z" />,
-  <g key="o"><circle cx="8" cy="12" r="4" /><circle cx="16" cy="12" r="4" /></g>,
+  <g key="o">
+    <circle cx="8" cy="12" r="4" />
+    <circle cx="16" cy="12" r="4" />
+  </g>,
   <path key="a" d="M4 17a8 8 0 0 1 16 0" fill="none" strokeWidth="3" />,
 ];
 
 function Mark({ logo, index }: { logo: ClientLogo; index: number }) {
   if (logo.src) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img className={styles.img} src={logo.src} alt={logo.name} loading="lazy" decoding="async" />;
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- small SVG/PNG marks, no optimisation needed
+      <img
+        className={styles.img}
+        src={logo.src}
+        alt={logo.name}
+        loading="lazy"
+        decoding="async"
+      />
+    );
   }
   return (
     // Logos never mirror in RTL.

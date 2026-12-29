@@ -15,7 +15,13 @@ type Props = {
 };
 
 // A Lottie whose playhead follows the scroll. Under reduced motion it shows the last frame and stays still.
-export function ScrubLottie({ src, label, className, start = "top 80%", end = "bottom 20%" }: Props) {
+export function ScrubLottie({
+  src,
+  label,
+  className,
+  start = "top 80%",
+  end = "bottom 20%",
+}: Props) {
   const [player, setPlayer] = useState<DotLottie | null>(null);
 
   useGSAP(
@@ -55,7 +61,9 @@ export function ScrubLottie({ src, label, className, start = "top 80%", end = "b
       autoplay={false}
       dotLottieRefCallback={setPlayer}
       className={className}
-      {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
+      {...(label
+        ? { role: "img", "aria-label": label }
+        : { "aria-hidden": true })}
     />
   );
 }

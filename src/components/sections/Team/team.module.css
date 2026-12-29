@@ -1,0 +1,223 @@
+/* The team — the hero's people on cards; each portrait turns into their wizard. */
+
+.team {
+  position: relative;
+  padding-block: var(--section-pad);
+  padding-inline: var(--gutter);
+  background: var(--color-ink);
+  overflow: clip;
+}
+
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: end;
+  gap: clamp(1.5rem, 5vw, 6rem);
+  margin-block-end: clamp(2.5rem, 5vw, 4rem);
+}
+.eyebrow {
+  margin: 0 0 1rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--color-lime);
+}
+:global(html[lang="ar"]) .eyebrow {
+  letter-spacing: 0;
+  font-size: 0.9rem;
+}
+.title {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 3.6rem);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  color: var(--color-paper);
+}
+:global(html[lang="ar"]) .title {
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+.intro {
+  margin: 0;
+  font-size: clamp(1rem, 1.3vw, 1.15rem);
+  line-height: 1.6;
+  color: color-mix(in oklab, var(--color-paper) 70%, transparent);
+}
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 1rem 0 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-lime);
+}
+:global(html[lang="ar"]) .hint {
+  letter-spacing: 0;
+  font-size: 0.9rem;
+}
+.hint::before {
+  content: "✦";
+  text-shadow: 0 0 10px var(--color-lime);
+}
+.hintHover {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .hintHover {
+    display: inline;
+  }
+  .hintTap {
+    display: none;
+  }
+}
+
+/* ---- the cards ---------------------------------------------------------------------------- */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1rem, 2vw, 1.75rem);
+}
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid
+    color-mix(in oklab, var(--color-violet-glow) 22%, transparent);
+  border-radius: 14px;
+  background:
+    radial-gradient(
+      70% 55% at 50% 38%,
+      color-mix(in oklab, var(--color-purple) 45%, transparent),
+      transparent 70%
+    ),
+    #0f0d1c;
+  overflow: hidden;
+  transition:
+    border-color var(--dur-slow) var(--ease-out-expo),
+    box-shadow var(--dur-slow) var(--ease-out-expo);
+}
+.card[data-look="wizard"] {
+  border-color: color-mix(in oklab, var(--color-lime) 45%, transparent);
+  box-shadow: 0 0 80px -30px
+    color-mix(in oklab, var(--color-lime) 55%, transparent);
+}
+/* The portrait stands on the card's floor; its box has the photo's own proportions. */
+.frame {
+  position: relative;
+  align-self: center;
+  block-size: clamp(300px, 30vw, 440px);
+  aspect-ratio: var(--ar);
+  margin-block-start: clamp(1.5rem, 3vw, 2.5rem);
+  cursor: pointer;
+}
+.imgHuman,
+.imgWizard,
+.canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.imgWizard {
+  opacity: 0;
+  transition: opacity var(--dur-slow) var(--ease-out-expo);
+}
+.card[data-look="wizard"] .imgWizard {
+  opacity: 1;
+}
+.card[data-look="wizard"] .imgHuman {
+  opacity: 0;
+  transition: opacity var(--dur-slow) var(--ease-out-expo);
+}
+.canvas {
+  opacity: 0;
+  pointer-events: none;
+}
+.card[data-gl="on"] .canvas {
+  opacity: 1;
+}
+.card[data-gl="on"] .imgHuman,
+.card[data-gl="on"] .imgWizard {
+  opacity: 0;
+}
+
+.info {
+  position: relative;
+  padding: 1.25rem clamp(1.1rem, 2vw, 1.6rem) clamp(1.25rem, 2vw, 1.75rem);
+  border-block-start: 1px solid
+    color-mix(in oklab, var(--color-violet-glow) 18%, transparent);
+  background: #0b0a14;
+}
+.name {
+  margin: 0;
+  font-size: clamp(1.2rem, 1.6vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-paper);
+}
+:global(html[lang="ar"]) .name {
+  letter-spacing: 0;
+}
+/* The role label: like the hero's name pills, it becomes the wizard title. */
+.role {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  margin-block-start: 0.6rem;
+  padding: 0.35em 0.85em;
+  border: 1px solid
+    color-mix(in oklab, var(--color-violet-glow) 35%, transparent);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--color-paper) 80%, transparent);
+  transition:
+    color var(--dur-slow) var(--ease-out-expo),
+    border-color var(--dur-slow) var(--ease-out-expo);
+}
+:global(html[lang="ar"]) .role {
+  letter-spacing: 0;
+  font-size: 0.82rem;
+}
+.role::before {
+  content: "";
+  inline-size: 0.45em;
+  block-size: 0.45em;
+  border-radius: 50%;
+  background: currentColor;
+}
+.card[data-look="wizard"] .role {
+  color: var(--color-lime);
+  border-color: color-mix(in oklab, var(--color-lime) 50%, transparent);
+}
+.bio {
+  margin: 0.8rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: color-mix(in oklab, var(--color-paper) 66%, transparent);
+}
+
+/* ---- tablets & phones --------------------------------------------------------------------- */
+@media (max-width: 900px) {
+  .head {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .grid {
+    grid-template-columns: 1fr;
+    max-inline-size: 28rem;
+    margin-inline: auto;
+  }
+  .frame {
+    block-size: min(110vw, 420px);
+  }
+}

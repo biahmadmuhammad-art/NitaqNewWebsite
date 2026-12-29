@@ -24,7 +24,9 @@
   padding: var(--gutter);
   pointer-events: none; /* the bar spans the figures' heads; only its controls take the pointer */
 }
-.topBar > * { pointer-events: auto; }
+.topBar > * {
+  pointer-events: auto;
+}
 
 /* ---- background ornaments: runes and gems glowing in and out ------------------------ */
 .ornaments {
@@ -33,10 +35,17 @@
   z-index: 0;
   pointer-events: none;
 }
-.ornDefs { position: absolute; }
-.ornSet { position: absolute; inset: 0; }
+.ornDefs {
+  position: absolute;
+}
+.ornSet {
+  position: absolute;
+  inset: 0;
+}
 .ornSetTablet,
-.ornSetPhone { display: none; }
+.ornSetPhone {
+  display: none;
+}
 .orn {
   position: absolute;
   inset-inline-start: var(--x);
@@ -50,7 +59,9 @@
   will-change: opacity, transform;
   animation: orn-glow var(--d) ease-in-out var(--delay) infinite;
 }
-.ornGem { animation-name: gem-twinkle; }
+.ornGem {
+  animation-name: gem-twinkle;
+}
 .ornLine {
   fill: none;
   stroke: var(--color-lime);
@@ -58,20 +69,63 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.ornFaint { fill: none; stroke: var(--color-lime); stroke-width: 0.8; opacity: 0.5; }
-.ornAnchor { fill: var(--color-ink); stroke: var(--color-lime); stroke-width: 1; }
-.ornCode { fill: var(--color-lime); font: 600 13px ui-monospace, "Cascadia Mono", monospace; }
-.gemHalo { fill: url(#nitaq-halo); }
-.gemBody { fill: url(#nitaq-gem); fill-opacity: 0.85; stroke: var(--color-lime); stroke-width: 0.8; stroke-linejoin: round; }
-.gemFacet { fill: none; stroke: rgb(255 255 255 / 0.35); stroke-width: 0.7; }
-.gemGlint { stroke: var(--color-paper); stroke-width: 1.6; stroke-linecap: round; }
+.ornFaint {
+  fill: none;
+  stroke: var(--color-lime);
+  stroke-width: 0.8;
+  opacity: 0.5;
+}
+.ornAnchor {
+  fill: var(--color-ink);
+  stroke: var(--color-lime);
+  stroke-width: 1;
+}
+.ornCode {
+  fill: var(--color-lime);
+  font:
+    600 13px ui-monospace,
+    "Cascadia Mono",
+    monospace;
+}
+.gemHalo {
+  fill: url(#nitaq-halo);
+}
+.gemBody {
+  fill: url(#nitaq-gem);
+  fill-opacity: 0.85;
+  stroke: var(--color-lime);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+.gemFacet {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.35);
+  stroke-width: 0.7;
+}
+.gemGlint {
+  stroke: var(--color-paper);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
 @keyframes orn-glow {
-  0%, 100% { opacity: 0.12; }
-  50% { opacity: 0.9; }
+  0%,
+  100% {
+    opacity: 0.12;
+  }
+  50% {
+    opacity: 0.9;
+  }
 }
 @keyframes gem-twinkle {
-  0%, 100% { opacity: 0.25; transform: translateY(0) scale(0.92); }
-  50% { opacity: 1; transform: translateY(-6px) scale(1); }
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0) scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1);
+  }
 }
 
 /* ---- fabric marquees crossing in an X at the centre ---------------------------------- */
@@ -90,19 +144,34 @@
   overflow: visible;
   transform: translate(-50%, -50%) rotate(var(--mq-angle));
 }
-.mqA { --mq-angle: -7deg; }
-.mqB { --mq-angle: 7deg; }
-.mqBand { fill: none; stroke-width: var(--band); }
-.mqA .mqBand { stroke: var(--color-lime); }
-.mqB .mqBand { stroke: var(--color-purple); }
+.mqA {
+  --mq-angle: -7deg;
+}
+.mqB {
+  --mq-angle: 7deg;
+}
+.mqBand {
+  fill: none;
+  stroke-width: var(--band);
+}
+.mqA .mqBand {
+  stroke: var(--color-lime);
+}
+.mqB .mqBand {
+  stroke: var(--color-purple);
+}
 .mqText {
   font-size: clamp(0.8rem, 1.2vw, 1.1rem);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.12em;
 }
-.mqA .mqText { fill: var(--color-ink); }
-.mqB .mqText { fill: var(--color-paper); }
+.mqA .mqText {
+  fill: var(--color-ink);
+}
+.mqB .mqText {
+  fill: var(--color-paper);
+}
 
 /* ---- characters -------------------------------------------------------------------- */
 .stage {
@@ -118,7 +187,9 @@
   align-items: flex-end;
   justify-content: center;
 }
-.track[data-gliding="true"] { scroll-snap-type: none; }
+.track[data-gliding="true"] {
+  scroll-snap-type: none;
+}
 .track:focus-visible {
   outline: 2px solid var(--color-lime);
   outline-offset: -4px;
@@ -131,19 +202,35 @@
   /* Height = the figure's share of the full frame (--hf) × the side scale; width follows the
      crop's own aspect ratio (--ar). Both come from heroAssets.ts. */
   --k: 0.95;
-  inline-size: min(34vw, calc(var(--card-h) * var(--hf) * var(--k) * var(--ar)));
+  inline-size: min(
+    34vw,
+    calc(var(--card-h) * var(--hf) * var(--k) * var(--ar))
+  );
   transition: filter var(--dur-slow) var(--ease-out-expo);
 }
 /* The track is always LTR, so these physical-looking insets are intentional. */
-.card:nth-child(1) { margin-inline-end: -2.5vw; }
-.card:nth-child(2) { z-index: 2; --k: 1; inline-size: min(36vw, calc(var(--card-h) * var(--hf) * var(--k) * var(--ar))); }
-.card:nth-child(3) { margin-inline-start: -2.5vw; }
+.card:nth-child(1) {
+  margin-inline-end: -2.5vw;
+}
+.card:nth-child(2) {
+  z-index: 2;
+  --k: 1;
+  inline-size: min(
+    36vw,
+    calc(var(--card-h) * var(--hf) * var(--k) * var(--ar))
+  );
+}
+.card:nth-child(3) {
+  margin-inline-start: -2.5vw;
+}
 
 /* Darken rather than fade: faded figures would let the marquees show through their bodies. */
 .stage[data-active] .card:not([data-on="true"]) {
   filter: brightness(0.35) saturate(0.4);
 }
-.stage[data-mode="auto"] .card { cursor: pointer; }
+.stage[data-mode="auto"] .card {
+  cursor: pointer;
+}
 
 .frame {
   position: relative;
@@ -162,21 +249,45 @@
    Before JS runs, CSS guesses the resting look: desktop with a mouse shows the developer as the
    wizard; everything else starts human (same rule as AUTO_QUERY in HeroStage). */
 .imgHuman,
-.imgWizard { transition: opacity var(--dur-slow) var(--ease-out-expo); }
-.imgWizard { opacity: 0; }
-.card[data-look="wizard"] .imgWizard { opacity: 1; }
-.card[data-look="wizard"] .imgHuman { opacity: 0; }
-.labelWizardFirst { display: none; }
-@media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
-  .stage:not([data-mode]) .card[data-wizard-first] .imgWizard { opacity: 1; }
-  .stage:not([data-mode]) .card[data-wizard-first] .imgHuman { opacity: 0; }
-  .stage:not([data-mode]) .card[data-wizard-first] [data-label] { display: none; }
-  .stage:not([data-mode]) .card[data-wizard-first] .labelWizardFirst { display: inline; }
+.imgWizard {
+  transition: opacity var(--dur-slow) var(--ease-out-expo);
 }
-.canvas { opacity: 0; }
-.card[data-gl="on"] .canvas { opacity: 1; }
+.imgWizard {
+  opacity: 0;
+}
+.card[data-look="wizard"] .imgWizard {
+  opacity: 1;
+}
+.card[data-look="wizard"] .imgHuman {
+  opacity: 0;
+}
+.labelWizardFirst {
+  display: none;
+}
+@media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
+  .stage:not([data-mode]) .card[data-wizard-first] .imgWizard {
+    opacity: 1;
+  }
+  .stage:not([data-mode]) .card[data-wizard-first] .imgHuman {
+    opacity: 0;
+  }
+  .stage:not([data-mode]) .card[data-wizard-first] [data-label] {
+    display: none;
+  }
+  .stage:not([data-mode]) .card[data-wizard-first] .labelWizardFirst {
+    display: inline;
+  }
+}
+.canvas {
+  opacity: 0;
+}
+.card[data-gl="on"] .canvas {
+  opacity: 1;
+}
 .card[data-gl="on"] .imgHuman,
-.card[data-gl="on"] .imgWizard { opacity: 0; }
+.card[data-gl="on"] .imgWizard {
+  opacity: 0;
+}
 
 /* Dark pill (the label is lime and can land on the lime marquee); centred by auto margins,
    which works in both directions. */
@@ -233,7 +344,6 @@
   inset-block-end: calc(clamp(1.5rem, 6vh, 4rem) + 2.75rem + 1.25rem);
 }
 
-
 /* ---- headline ---------------------------------------------------------------------- */
 .scrim {
   position: absolute;
@@ -268,9 +378,13 @@
   text-transform: uppercase;
   letter-spacing: 0.22em;
   color: var(--color-paper);
-  text-shadow: 0 2px 18px var(--color-ink), 0 0 2px var(--color-ink);
+  text-shadow:
+    0 2px 18px var(--color-ink),
+    0 0 2px var(--color-ink);
 }
-:global(html[lang="ar"]) .lead { font-size: clamp(1.25rem, 2.2vw, 2rem); }
+:global(html[lang="ar"]) .lead {
+  font-size: clamp(1.25rem, 2.2vw, 2rem);
+}
 .struck {
   position: relative;
   display: inline-block;
@@ -286,7 +400,9 @@
   box-shadow: 0 0 12px var(--color-lime);
   transform-origin: left center;
 }
-:global([dir="rtl"]) .strikeLine { transform-origin: right center; }
+:global([dir="rtl"]) .strikeLine {
+  transform-origin: right center;
+}
 .rolesWrap {
   position: relative;
   display: block;
@@ -315,7 +431,9 @@
   white-space: nowrap;
 }
 /* Before hydration only the first title shows; GSAP owns visibility afterwards. */
-.role:not(:first-child) { visibility: hidden; }
+.role:not(:first-child) {
+  visibility: hidden;
+}
 :global(html[lang="ar"]) .roles {
   font-weight: 700;
   line-height: 1.4;
@@ -340,26 +458,69 @@
     background-color var(--dur-fast) var(--ease-out-expo),
     color var(--dur-fast) var(--ease-out-expo);
 }
-.pause:hover { background: var(--color-lime); color: var(--color-ink); border-color: var(--color-lime); }
-.pause:active { transform: scale(0.94); }
+.pause:hover {
+  background: var(--color-lime);
+  color: var(--color-ink);
+  border-color: var(--color-lime);
+}
+.pause:active {
+  transform: scale(0.94);
+}
 
 /* ---- tablets: three figures, overlapped more; auto-transform in turn ---------------- */
 @media (min-width: 768px) and (max-width: 1099px) {
-  .hero { --mq-top: 45%; }
-  .card { inline-size: min(40vw, calc(var(--card-h) * var(--hf) * var(--k) * var(--ar))); }
-  .card:nth-child(2) { inline-size: min(48vw, calc(var(--card-h) * var(--hf) * var(--k) * var(--ar))); }
-  .card:nth-child(1) { margin-inline-end: -16vw; }
-  .card:nth-child(3) { margin-inline-start: -16vw; }
+  .hero {
+    --mq-top: 45%;
+  }
+  .card {
+    inline-size: min(
+      40vw,
+      calc(var(--card-h) * var(--hf) * var(--k) * var(--ar))
+    );
+  }
+  .card:nth-child(2) {
+    inline-size: min(
+      48vw,
+      calc(var(--card-h) * var(--hf) * var(--k) * var(--ar))
+    );
+  }
+  .card:nth-child(1) {
+    margin-inline-end: -16vw;
+  }
+  .card:nth-child(3) {
+    margin-inline-start: -16vw;
+  }
 }
 /* Portrait tablets have height to spare: fill it (side figures may crop at the edges). */
 @media (min-width: 768px) and (max-width: 1099px) and (orientation: portrait) {
-  .hero { --card-h: calc(max(100svh, 640px) * 1.06); --mq-top: 40%; }
-  .card { inline-size: min(44vw, calc(var(--card-h) * var(--hf) * var(--k) * var(--ar))); }
-  .card:nth-child(2) { inline-size: min(56vw, calc(var(--card-h) * var(--hf) * var(--k) * var(--ar))); }
-  .card:nth-child(1) { margin-inline-end: -18vw; }
-  .card:nth-child(3) { margin-inline-start: -18vw; }
-  .ornSetDesktop { display: none; }
-  .ornSetTablet { display: block; }
+  .hero {
+    --card-h: calc(max(100svh, 640px) * 1.06);
+    --mq-top: 40%;
+  }
+  .card {
+    inline-size: min(
+      44vw,
+      calc(var(--card-h) * var(--hf) * var(--k) * var(--ar))
+    );
+  }
+  .card:nth-child(2) {
+    inline-size: min(
+      56vw,
+      calc(var(--card-h) * var(--hf) * var(--k) * var(--ar))
+    );
+  }
+  .card:nth-child(1) {
+    margin-inline-end: -18vw;
+  }
+  .card:nth-child(3) {
+    margin-inline-start: -18vw;
+  }
+  .ornSetDesktop {
+    display: none;
+  }
+  .ornSetTablet {
+    display: block;
+  }
 }
 
 /* ---- phones: one character at a time, sliding on its own ---------------------------- */
@@ -379,7 +540,9 @@
     scrollbar-width: none;
     overscroll-behavior-x: contain;
   }
-  .track::-webkit-scrollbar { display: none; }
+  .track::-webkit-scrollbar {
+    display: none;
+  }
   /* One full-width slide per character, the figure centred in it. */
   .card,
   .card:nth-child(2) {
@@ -390,17 +553,34 @@
     margin: 0;
     scroll-snap-align: center;
   }
-  .frame { inline-size: min(100vw, calc(var(--m-card-h) * var(--hf) * var(--ar))); }
+  .frame {
+    inline-size: min(100vw, calc(var(--m-card-h) * var(--hf) * var(--ar)));
+  }
   .card:nth-child(1),
-  .card:nth-child(3) { margin: 0; }
-  .stage { inset-block-end: var(--card-sink); }
-  .scrim { block-size: 45%; }
-  .mq { inline-size: 220vw; }
+  .card:nth-child(3) {
+    margin: 0;
+  }
+  .stage {
+    inset-block-end: var(--card-sink);
+  }
+  .scrim {
+    block-size: 45%;
+  }
+  .mq {
+    inline-size: 220vw;
+  }
   .ornSetDesktop,
-  .ornSetTablet { display: none; }
-  .ornSetPhone { display: block; }
+  .ornSetTablet {
+    display: none;
+  }
+  .ornSetPhone {
+    display: block;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .orn { animation: none; opacity: 0.3; }
+  .orn {
+    animation: none;
+    opacity: 0.3;
+  }
 }

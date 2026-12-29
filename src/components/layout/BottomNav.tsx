@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { gsap, prefersReducedMotion } from "@/lib/gsap";
 import { scrollToY } from "@/lib/scroll";
+import { asset } from "@/lib/assets";
 import type { MenuContent } from "@/content/home";
 import styles from "./bottomNav.module.css";
 
@@ -138,7 +139,7 @@ export function BottomNav({
             onClick={(e) => go(e, "#main")}
           >
             <Image
-              src="/brand/nitaq-wordmark-lime.svg"
+              src={asset("/brand/nitaq-wordmark-lime.svg")}
               alt=""
               width={70}
               height={26}

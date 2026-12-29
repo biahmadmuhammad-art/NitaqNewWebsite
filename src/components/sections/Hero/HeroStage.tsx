@@ -5,6 +5,7 @@ import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import type { HeroCharacter } from "@/content/home";
 import { MagicPortrait } from "./magicPortrait";
 import { freshCanvas, whileNear } from "@/lib/whileNear";
+import { asset } from "@/lib/assets";
 import { HERO_ASSETS } from "./heroAssets";
 import { HERO_PAUSE_EVENT } from "./HeroPauseButton";
 import styles from "./hero.module.css";
@@ -27,7 +28,7 @@ const AUTO_QUERY = "(max-width: 1099px), (hover: none), (pointer: coarse)";
 type Mode = "hover" | "auto";
 
 const variant = (id: string, wizard: boolean) =>
-  `/hero/${id}-${wizard ? "wizard" : "base"}`;
+  asset(`/hero/${id}-${wizard ? "wizard" : "base"}`);
 
 export function HeroStage({ characters, label, lang }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -307,7 +308,7 @@ export function HeroStage({ characters, label, lang }: Props) {
                 a: g.getImageData(0, 0, cv.width, cv.height).data,
               };
             };
-            img.src = `/hero/${c.id}-${v}-hit.png`;
+            img.src = asset(`/hero/${c.id}-${v}-hit.png`);
           }),
         );
         const frameOf = cards.map((c) =>

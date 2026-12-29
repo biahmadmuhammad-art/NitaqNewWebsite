@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { Locale } from "@/i18n/config";
 import type { InsightsContent } from "@/content/home";
+import { asset } from "@/lib/assets";
 import { SERVICE_ICONS } from "../Services/serviceIcons";
 import styles from "./insights.module.css";
 
@@ -38,7 +39,7 @@ export function Insights({
                 <span className={styles.rune} aria-hidden="true" />
                 <Image
                   className={styles.icon}
-                  src={`/services/${it.icon}.webp`}
+                  src={asset(`/services/${it.icon}.webp`)}
                   width={SERVICE_ICONS[it.icon].w}
                   height={SERVICE_ICONS[it.icon].h}
                   alt=""

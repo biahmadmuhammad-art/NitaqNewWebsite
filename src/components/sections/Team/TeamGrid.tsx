@@ -6,12 +6,13 @@ import type { TeamMember } from "@/content/home";
 import { HERO_ASSETS } from "../Hero/heroAssets";
 import { MagicPortrait } from "../Hero/magicPortrait";
 import { freshCanvas, whileNear } from "@/lib/whileNear";
+import { asset } from "@/lib/assets";
 import styles from "./team.module.css";
 
 const SCRAMBLE_CHARS = { en: "{}[]/#01", ar: "ابتثجحخدذرزسشصضطظعغفقكلمنهوي" };
 const HOVER_QUERY = "(hover: hover) and (pointer: fine)";
 const src = (id: string, wizard: boolean, size: number) =>
-  `/hero/${id}-${wizard ? "wizard" : "base"}-${size}.webp`;
+  asset(`/hero/${id}-${wizard ? "wizard" : "base"}-${size}.webp`);
 
 // The team cards. Hover a portrait (tap on touch screens) and the person turns into their wizard
 // with the hero's own transformation (MagicPortrait: the burning front starts where you touched),
@@ -117,8 +118,8 @@ export function TeamGrid({
                 await p.load({
                   base: src(id, false, 640),
                   wizard: src(id, true, 640),
-                  depthBase: `/hero/${id}-base-depth.webp`,
-                  depthWizard: `/hero/${id}-wizard-depth.webp`,
+                  depthBase: asset(`/hero/${id}-base-depth.webp`),
+                  depthWizard: asset(`/hero/${id}-wizard-depth.webp`),
                 });
                 if (!root.isConnected || mine !== gen) return p.destroy();
                 if (p.lost) return void (card.dataset.gl = "off");

@@ -19,6 +19,7 @@ import { Testimonials } from "@/components/sections/Testimonials/Testimonials";
 import { Why } from "@/components/sections/Why/Why";
 import { Work } from "@/components/sections/Work/Work";
 import { homeContent } from "@/content/home";
+import { asset } from "@/lib/assets";
 import { pageMetadata } from "@/lib/seo";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]">): Promise<Metadata> {
@@ -39,7 +40,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const topBar = (
     <div className={heroStyles.topBar}>
       {/* English wordmark in both languages, by decision. */}
-      <Image src="/brand/nitaq-wordmark-lime.svg" alt="Nitaq" width={110} height={41} loading="eager" />
+      <Image src={asset("/brand/nitaq-wordmark-lime.svg")} alt="Nitaq" width={110} height={41} loading="eager" />
       <LanguageSwitcher current={lang} label={dict.common.switchLanguage} />
     </div>
   );

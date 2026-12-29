@@ -1,4 +1,5 @@
 import type { ClientLogo, LogosContent } from "@/content/home";
+import { asset } from "@/lib/assets";
 import styles from "./logos.module.css";
 
 // Client logos in an endless strip. The list is rendered twice (the copy hidden from assistive
@@ -31,7 +32,7 @@ function Mark({ logo, index }: { logo: ClientLogo; index: number }) {
       // eslint-disable-next-line @next/next/no-img-element -- small SVG/PNG marks, no optimisation needed
       <img
         className={styles.img}
-        src={logo.src}
+        src={logo.src.startsWith("/") ? asset(logo.src) : logo.src}
         alt={logo.name}
         loading="lazy"
         decoding="async"

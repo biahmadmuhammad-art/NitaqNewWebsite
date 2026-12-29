@@ -5,6 +5,7 @@ import { useRef } from "react";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import type { ServiceItem, WorkContent } from "@/content/home";
 import { freshCanvas, whileNear } from "@/lib/whileNear";
+import { asset } from "@/lib/assets";
 import { ScryScreen } from "./scryScreen";
 import styles from "./work.module.css";
 
@@ -124,7 +125,7 @@ export function WorkGrid({
               const canvas = freshCanvas(card.querySelector("canvas")!); // a released canvas can't work again
               const g = new ScryScreen(canvas);
               g.focus = content.items[i].focus;
-              await g.load(`/work/${content.items[i].id}-site.webp`);
+              await g.load(asset(`/work/${content.items[i].id}-site.webp`));
               if (!root.isConnected || mine !== gen) return g.destroy();
               glass[i] = g;
               card.dataset.gl = "on";
@@ -229,7 +230,7 @@ export function WorkGrid({
           <div className={styles.screen} data-screen data-cursor="wand">
             <Image
               className={styles.img}
-              src={`/work/${item.id}-site.webp`}
+              src={asset(`/work/${item.id}-site.webp`)}
               alt={item.alt}
               fill
               sizes="(min-width: 1000px) 33vw, (min-width: 620px) 50vw, 100vw"

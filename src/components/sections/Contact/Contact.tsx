@@ -1,6 +1,7 @@
 import type { Locale } from "@/i18n/config";
 import type { ContactContent, ServiceItem } from "@/content/home";
 import { LiquidLogo } from "@/components/layout/LiquidLogo";
+import { asset } from "@/lib/assets";
 import { ContactRibbons } from "./ContactRibbons";
 import styles from "./contact.module.css";
 
@@ -113,7 +114,7 @@ export function SiteFooter({
       <div className={styles.mark}>
         {/* English wordmark in both languages, by decision. */}
         <div className={styles.markBox}>
-          <LiquidLogo src="/brand/nitaq-wordmark-lime.svg" alt="Nitaq" />
+          <LiquidLogo src={asset("/brand/nitaq-wordmark-lime.svg")} alt="Nitaq" />
         </div>
       </div>
       <div className={styles.foot}>

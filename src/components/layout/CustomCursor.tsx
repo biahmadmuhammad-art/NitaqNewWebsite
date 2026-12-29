@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { gsap } from "@/lib/gsap";
+import { asset } from "@/lib/assets";
 import { WAND as WAND_IMG } from "./wandCursor";
 
 // The wand: a 3D render (scripts/render-service-icons.mjs wand), shown this tall, tilted this far
@@ -194,7 +195,7 @@ export function CustomCursor() {
         <div ref={armRef} className="cursor-wand-arm">
           {/* eslint-disable-next-line @next/next/no-img-element -- a cursor sprite, not content */}
           <img
-            src="/cursor/wand.webp"
+            src={asset("/cursor/wand.webp")}
             alt=""
             width={Math.round(WAND_IMG.w * S)}
             height={WAND_H}

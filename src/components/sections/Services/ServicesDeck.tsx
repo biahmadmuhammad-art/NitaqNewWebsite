@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRef, useState } from "react";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import type { ServiceItem } from "@/content/home";
+import { asset } from "@/lib/assets";
 import { ServiceBackdrop, ServiceSuit } from "./serviceArt";
 import { SERVICE_ICONS } from "./serviceIcons";
 import styles from "./services.module.css";
@@ -260,7 +261,7 @@ export function ServicesDeck({
                   <span className={styles.iconShadow} />
                   <Image
                     className={styles.icon}
-                    src={`/services/${s.id}.webp`}
+                    src={asset(`/services/${s.id}.webp`)}
                     width={SERVICE_ICONS[s.id].w}
                     height={SERVICE_ICONS[s.id].h}
                     sizes="(max-width: 900px) 40vw, 320px"
@@ -271,7 +272,7 @@ export function ServicesDeck({
                   {/* eslint-disable-next-line @next/next/no-img-element -- an animated WebP, loaded only when its card comes forward */}
                   <img
                     className={styles.iconAnim}
-                    data-anim={`/services/${s.id}-anim.webp`}
+                    data-anim={asset(`/services/${s.id}-anim.webp`)}
                     width={SERVICE_ICONS[s.id].w}
                     height={SERVICE_ICONS[s.id].h}
                     alt=""
